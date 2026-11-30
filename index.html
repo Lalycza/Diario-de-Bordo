@@ -3409,7 +3409,13 @@ async function hydrateFromSupabase(){
       // A exclusão persistida tem prioridade sobre vínculos antigos em project_modules.
       // Sem este filtro, o módulo removido reaparece ao reidratar o projeto, mesmo com a exclusão registrada.
       if(p&&m&&!excludedProjectModuleKeys.has(String(x.project_id)+'::'+String(rawModule?.id||''))){
-        if(!p.m.some(existing=>String(existing[2]?.dbId||'')===String(rawModule?.id||''))){
+        // Atualiza previsões já presentes no estado local pela chave estável do módulo.
+        // Sem esse merge, um módulo cacheado com plannedDate antiga/nula é ignorado
+        // e a grade/PDF do Cronograma não reflete project_modules.planned_training_date.
+        const existingProjectModule=p.m.find(existing=>String(existing[2]?.dbId||'')===String(rawModule?.id||''));
+        if(existingProjectModule){
+          existingProjectModule[2]={...(existingProjectModule[2]||{}),plannedDate:x.planned_training_date||null,dbId:rawModule?.id||null};
+        }else{
           const visibleSubRows=(su.data||[]).filter(sub=>
             String(sub.module_id)===String(rawModule?.id) &&
             (sub.project_id==null || String(sub.project_id)===String(x.project_id)) &&
