@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -49,6 +50,7 @@ type ClientForm = {
   product_id: string;
   product_ids: string[];
   analyst_id: string;
+  international: boolean;
   product_statuses: Record<string, "implantacao" | "suporte" | "consultoria">;
   cnpj: string;
   razao_social: string;
@@ -71,6 +73,7 @@ const emptyClient: ClientForm = {
   product_id: "",
   product_ids: [],
   analyst_id: "",
+  international: false,
   product_statuses: {},
   cnpj: "",
   razao_social: "",
@@ -207,7 +210,7 @@ function ClientesPage() {
         const preserved = Object.fromEntries(
           Object.entries(dados).filter(([, value]) => value !== null && value !== undefined && value !== ""),
         );
-        return { ...current, ...preserved, product_ids: current.product_ids, product_statuses: current.product_statuses };
+        return { ...current, ...preserved, product_ids: current.product_ids, product_statuses: current.product_statuses, international: current.international };
       });
       toast.success("Dados da Receita carregados.");
     },
@@ -223,7 +226,7 @@ function ClientesPage() {
       const selectedProductIds = [...new Set([...values.product_ids, values.product_id])];
       const payload = {
         product_id: values.product_id,
-        cnpj: values.cnpj.replace(/\D/g, "") || null,
+        cnpj: values.international ? null : (values.cnpj.replace(/\D/g, "") || null),
         razao_social: values.razao_social,
         nome_fantasia: values.nome_fantasia || null,
         email: values.email || null,
@@ -387,6 +390,7 @@ function ClientesPage() {
                           product_id: client.product_id ?? "",
                           product_ids: client.product_id ? [client.product_id] : [],
                           analyst_id: "",
+                          international: !client.cnpj,
                           product_statuses: {},
                           cnpj: client.cnpj ?? "",
                           razao_social: client.razao_social,
@@ -574,20 +578,28 @@ function ClientesPage() {
                   )) : <div className="rounded-lg border p-6 text-center text-sm text-muted-foreground">Nenhum e-mail enviado para este cliente.</div>}
                 </TabsContent>
                 <TabsContent value="dados" className="space-y-3">
+              <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
+                <Checkbox
+                  checked={form.international}
+                  onCheckedChange={(checked) => setForm({ ...form, international: checked === true, cnpj: checked === true ? "" : form.cnpj })}
+                />
+                <span><span className="font-medium">Cliente internacional (sem CNPJ brasileiro)</span><span className="block text-xs text-muted-foreground">Marque para cadastrar uma empresa de fora do Brasil sem exigir CNPJ.</span></span>
+              </label>
               <div className="flex items-end gap-2">
                 <div className="flex-1 space-y-1.5">
-                  <Label htmlFor="cnpj">CNPJ</Label>
+                  <Label htmlFor="cnpj">{form.international ? "CNPJ brasileiro (não aplicável)" : "CNPJ"}</Label>
                   <Input
                     id="cnpj"
                     value={form.cnpj}
                     onChange={(e) => setForm({ ...form, cnpj: e.target.value })}
-                    placeholder="00.000.000/0000-00"
+                    placeholder={form.international ? "Não se aplica" : "00.000.000/0000-00"}
+                    disabled={form.international}
                   />
                 </div>
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={consultar.isPending}
+                  disabled={consultar.isPending || form.international}
                   onClick={() => consultar.mutate(form.cnpj)}
                 >
                   <Search className="size-4" />
