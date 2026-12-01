@@ -761,16 +761,22 @@ function ClientesPage() {
                   </div>
                   <div className="mt-4 space-y-1.5">
                     <Label>Analista responsável *</Label>
-                    {isAnalista ? (
-                      <Input value={analystsQuery.data?.find((analyst) => analyst.id === user.id)?.name ?? user.email ?? "Analista logado"} disabled />
-                    ) : (
-                      <Select value={form.analyst_id || undefined} onValueChange={(value) => setForm({ ...form, analyst_id: value })>
-                        <SelectTrigger className="w-full"><SelectValue placeholder={analystsQuery.isLoading ? "Carregando analistas..." : "Selecione o analista responsável"} /></SelectTrigger>
-                        <SelectContent>
-                          {(analystsQuery.data ?? []).map((analyst) => <SelectItem key={analyst.id} value={analyst.id}>{analyst.name} · {analyst.email}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    )}
+                    <Select
+                      value={form.analyst_id || (isAnalista ? user.id : undefined)}
+                      onValueChange={(value) => setForm({ ...form, analyst_id: value })}
+                      disabled={isAnalista}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder={analystsQuery.isLoading ? "Carregando analistas..." : "Selecione o analista responsável"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {(analystsQuery.data ?? []).map((analyst) => (
+                          <SelectItem key={analyst.id} value={analyst.id}>
+                            {analyst.name} · {analyst.email}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <p className="text-xs text-muted-foreground">O cliente ficará vinculado à carteira do analista desde o cadastro, mesmo antes de criar um projeto.</p>
                   </div>
                 </TabsContent>
