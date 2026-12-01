@@ -153,18 +153,21 @@ export type Database = {
       }
       client_products: {
         Row: {
+          analyst_id: string | null
           client_id: string
           created_at: string
           product_id: string
           status: string
         }
         Insert: {
+          analyst_id?: string | null
           client_id: string
           created_at?: string
           product_id: string
           status?: string
         }
         Update: {
+          analyst_id?: string | null
           client_id?: string
           created_at?: string
           product_id?: string
@@ -762,6 +765,7 @@ export type Database = {
       modules: {
         Row: {
           active: boolean
+          business_unit: string
           code: string | null
           created_at: string
           description: string | null
@@ -773,6 +777,7 @@ export type Database = {
         }
         Insert: {
           active?: boolean
+          business_unit?: string
           code?: string | null
           created_at?: string
           description?: string | null
@@ -784,6 +789,7 @@ export type Database = {
         }
         Update: {
           active?: boolean
+          business_unit?: string
           code?: string | null
           created_at?: string
           description?: string | null
