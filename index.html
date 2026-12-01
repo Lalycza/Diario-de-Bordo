@@ -6611,6 +6611,31 @@ async function syncClientToSupabase(c){
   document.querySelectorAll('.client-product-status').forEach(el=>{let pid=String(el.dataset.productId||'');if(pid)productStatus[pid]=el.value||'implantacao'});
   document.querySelectorAll('.client-product-analyst').forEach(el=>{let pid=String(el.dataset.productId||'');if(pid)productAnalystIds[pid]=el.value||''});
   selectedProductIds.forEach(pid=>{if(!productStatus[String(pid)])productStatus[String(pid)]='implantacao'});
+  // Novos clientes precisam sair do cadastro com ao menos um produto e um analista responsável por produto.
+  if(!id){
+    if(!selectedProductIds.length){
+      alert('Não é possível salvar o cliente sem vincular um produto/serviço. Acesse a aba Produtos, selecione o item da área contratada e tente novamente.');
+      clientModalTab('products');
+      document.getElementById('clientProductPicker')?.focus();
+      return;
+    }
+    const missingAnalyst=selectedProductIds.filter(pid=>{
+      const product=productsData.find(p=>String(p.id)===String(pid));
+      const analystId=String(productAnalystIds[String(pid)]||'').trim();
+      if(!analystId)return true;
+      const analyst=usersData.find(u=>String(u.id)===analystId&&u.role==='analyst');
+      if(!analyst)return true;
+      const productArea=product?.businessUnit||'sistemas';
+      return ![productArea,'ambos'].includes(analyst.businessUnit||'sistemas');
+    });
+    if(missingAnalyst.length){
+      const names=missingAnalyst.map(pid=>productsData.find(p=>String(p.id)===String(pid))?.name||('Produto '+pid));
+      alert('Não é possível salvar o cliente. Informe um Analista responsável para cada produto vinculado.\\n\\nPendente(s): '+names.join(', '));
+      clientModalTab('products');
+      document.querySelector('.client-product-analyst:not([disabled])')?.focus();
+      return;
+    }
+  }
   Object.keys(productStatus).forEach(pid=>{if(!selectedProductIds.some(x=>String(x)===pid)){delete productStatus[pid];delete productAnalystIds[pid]}});
   const moneyValue=id=>{const raw=v(id).trim();if(!raw)return null;const n=Number(raw);return Number.isFinite(n)&&n>=0?Math.round(n*100)/100:null};
   Object.assign(c,{name,fantasy:v('clientFantasy').trim(),international:!!document.getElementById('clientInternational')?.checked,country:(v('clientCountry').trim()||'Brasil'),foreignTaxId:v('clientForeignTaxId').trim(),cnpj:document.getElementById('clientInternational')?.checked?'':v('clientCnpj').trim(),implementationValue:moneyValue('clientImplementationValue'),consultingValue:moneyValue('clientConsultingValue'),status:v('clientStatus'),ie:v('clientIe').trim(),im:v('clientIm').trim(),zip:v('clientZip').trim(),state:v('clientState').trim(),address:v('clientAddress').trim(),number:v('clientNumber').trim(),complement:v('clientComplement').trim(),neighborhood:v('clientNeighborhood').trim(),city:v('clientCity').trim(),notes:v('clientNotes').trim(),hproCentralCode:v('clientHproCentralCode').trim(),productIds:selectedProductIds,productStatus,productAnalystIds});
