@@ -6419,9 +6419,10 @@ function clientProductsHtml(x,editable){
  const linked=productsData.filter(p=>p&&p.active!==false&&ids.some(id=>String(id)===String(p.id)));
  const contractedAreas=new Set(Array.isArray(x.serviceAreas)?x.serviceAreas:[]);
  const available=productsData.filter(p=>p&&p.active!==false&&!ids.some(id=>String(id)===String(p.id))&&contractedAreas.has(p.businessUnit||'sistemas'));
- const analystOpts=usersData.filter(u=>u.role==='analyst').map(u=>'<option value="'+escAttr(u.id)+'">'+esc(u.name)+'</option>').join('');
  const rows=linked.map(p=>{
   const st=x.productStatus?.[String(p.id)]||'implantacao',aid=x.productAnalystIds?.[String(p.id)]||'';
+  const productArea=p.businessUnit||'sistemas';
+  const analystOpts=usersData.filter(u=>u.role==='analyst'&&[productArea,'ambos'].includes(u.businessUnit||'sistemas')).map(u=>'<option value="'+escAttr(u.id)+'">'+esc(u.name)+'</option>').join('');
   let opts='<option value="">Sem responsável definido</option>'+analystOpts;
   opts=opts.replace('value="'+escAttr(aid)+'"','value="'+escAttr(aid)+'" selected');
   const infra=(p.businessUnit||'sistemas')==='infra';
