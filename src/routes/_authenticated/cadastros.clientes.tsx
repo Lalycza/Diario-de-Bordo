@@ -106,6 +106,7 @@ function ClientesPage() {
     queryFn: async () => {
       let query = supabase.from("products").select("id, name, business_unit").eq("active", true).order("name");
       if (businessUnit !== "ambos") query = query.eq("business_unit", businessUnit);
+      const { data, error } = await query;
       if (error) throw error;
       return data ?? [];
     },
@@ -126,9 +127,9 @@ function ClientesPage() {
     queryKey: ["client-products", detalhe],
     enabled: !!detalhe,
     queryFn: async () => {
-      const { data, error } = await supabase.from("client_products").select("product_id, status").eq("client_id", detalhe!);
+      const { data, error } = await supabase.from("client_products").select("product_id, status, analyst_id").eq("client_id", detalhe!);
       if (error) throw error;
-      return (data ?? []).map((row) => ({ product_id: row.product_id, status: row.status as "implantacao" | "suporte" | "consultoria", analyst_id: row.analyst_id ?? "" }));
+      return (data ?? []).map((row) => ({ product_id: row.product_id, status: row.status as "implantacao" | "suporte" | "consultoria" }));
     },
   });
 
@@ -138,7 +139,7 @@ function ClientesPage() {
     queryFn: async () => {
       const { data, error } = await supabase.from("client_products").select("product_id, status, analyst_id").eq("client_id", form!.id!);
       if (error) throw error;
-      return (data ?? []).map((row) => ({ product_id: row.product_id, status: row.status as "implantacao" | "suporte" | "consultoria" }));
+      return (data ?? []).map((row) => ({ product_id: row.product_id, status: row.status as "implantacao" | "suporte" | "consultoria", analyst_id: row.analyst_id ?? "" }));
     },
   });
 
