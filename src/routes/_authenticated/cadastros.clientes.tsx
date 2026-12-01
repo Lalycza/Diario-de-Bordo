@@ -299,8 +299,9 @@ function ClientesPage() {
     if (!form?.id || !clientProductsEditQuery.data) return;
     const ids = clientProductsEditQuery.data.map((row) => row.product_id);
     const statuses = Object.fromEntries(clientProductsEditQuery.data.map((row) => [row.product_id, row.status]));
-    if (JSON.stringify(form.product_ids) !== JSON.stringify(ids) || JSON.stringify(form.product_statuses) !== JSON.stringify(statuses)) {
-      setForm({ ...form, product_ids: ids, product_statuses: statuses });
+    const analystId = clientProductsEditQuery.data.find((row) => row.analyst_id)?.analyst_id ?? "";
+    if (JSON.stringify(form.product_ids) !== JSON.stringify(ids) || JSON.stringify(form.product_statuses) !== JSON.stringify(statuses) || form.analyst_id !== analystId) {
+      setForm({ ...form, product_ids: ids, product_statuses: statuses, analyst_id: analystId });
     }
   }, [clientProductsEditQuery.data, form]);
 
