@@ -215,8 +215,11 @@ function ClientesPage() {
       toast.success("Dados da Receita carregados.");
     },
     onError: (error: Error) => {
-      toast.error(error.message || "Não foi possível consultar o CNPJ.");
-      // A consulta falhou; o formulário permanece intacto.
+      const message = /failed to fetch|fetch failed|networkerror/i.test(error.message)
+        ? "A consulta automática à Receita está indisponível no momento. Você pode preencher os dados do cliente manualmente e tentar novamente mais tarde."
+        : error.message || "Não foi possível consultar o CNPJ agora. Você pode preencher os dados manualmente.";
+      toast.error(message, { duration: 7000 });
+      // A consulta falhou; o formulário permanece intacto e editável.
     },
   });
 
@@ -561,6 +564,18 @@ function ClientesPage() {
                 saveClient.mutate(form);
               }}
             >
+              <div className="rounded-md border border-primary/40 bg-primary/5 p-3">
+                <label className="flex cursor-pointer items-start gap-2 text-sm">
+                  <Checkbox
+                    checked={form.international}
+                    onCheckedChange={(checked) => setForm({ ...form, international: checked === true, cnpj: checked === true ? "" : form.cnpj })}
+                  />
+                  <span>
+                    <span className="font-medium">Cliente internacional — sem CNPJ brasileiro</span>
+                    <span className="block text-xs text-muted-foreground">Ative para cadastrar uma empresa estrangeira sem CNPJ. O campo e a busca na Receita serão desabilitados.</span>
+                  </span>
+                </label>
+              </div>
               <Tabs defaultValue="dados" className="w-full">
                 <TabsList>
                   <TabsTrigger value="dados">Dados do cliente</TabsTrigger>
@@ -578,13 +593,6 @@ function ClientesPage() {
                   )) : <div className="rounded-lg border p-6 text-center text-sm text-muted-foreground">Nenhum e-mail enviado para este cliente.</div>}
                 </TabsContent>
                 <TabsContent value="dados" className="space-y-3">
-              <label className="flex items-start gap-2 rounded-md border p-3 text-sm">
-                <Checkbox
-                  checked={form.international}
-                  onCheckedChange={(checked) => setForm({ ...form, international: checked === true, cnpj: checked === true ? "" : form.cnpj })}
-                />
-                <span><span className="font-medium">Cliente internacional (sem CNPJ brasileiro)</span><span className="block text-xs text-muted-foreground">Marque para cadastrar uma empresa de fora do Brasil sem exigir CNPJ.</span></span>
-              </label>
               <div className="flex items-end gap-2">
                 <div className="flex-1 space-y-1.5">
                   <Label htmlFor="cnpj">{form.international ? "CNPJ brasileiro (não aplicável)" : "CNPJ"}</Label>
