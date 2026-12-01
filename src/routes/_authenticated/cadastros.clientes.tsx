@@ -48,6 +48,7 @@ type ClientForm = {
   id?: string;
   product_id: string;
   product_ids: string[];
+  analyst_id: string;
   product_statuses: Record<string, "implantacao" | "suporte" | "consultoria">;
   cnpj: string;
   razao_social: string;
@@ -69,6 +70,7 @@ type ClientForm = {
 const emptyClient: ClientForm = {
   product_id: "",
   product_ids: [],
+  analyst_id: "",
   product_statuses: {},
   cnpj: "",
   razao_social: "",
@@ -89,7 +91,7 @@ const emptyClient: ClientForm = {
 
 function ClientesPage() {
   const { user } = Route.useRouteContext();
-  const { isCliente } = useRole();
+  const { isCliente, isAnalista, businessUnit } = useRole();
   const queryClient = useQueryClient();
   const buscarCnpj = useServerFn(lookupCnpj);
   const [form, setForm] = useState<ClientForm | null>(null);
@@ -100,9 +102,21 @@ function ClientesPage() {
   };
 
   const productsQuery = useQuery({
-    queryKey: ["products-for-client"],
+    queryKey: ["products-for-client", businessUnit],
     queryFn: async () => {
-      const { data, error } = await supabase.from("products").select("id, name").eq("active", true).order("name");
+      let query = supabase.from("products").select("id, name, business_unit").eq("active", true).order("name");
+      if (businessUnit !== "ambos") query = query.eq("business_unit", businessUnit);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const analystsQuery = useQuery({
+    queryKey: ["active-analysts-for-client", businessUnit],
+    queryFn: async () => {
+      let query = supabase.from("profiles").select("id, name, email, business_unit").eq("active", true).eq("role", "analyst").order("name");
+      if (businessUnit !== "ambos") query = query.eq("business_unit", businessUnit);
+      const { data, error } = await query;
       if (error) throw error;
       return data ?? [];
     },
@@ -114,7 +128,7 @@ function ClientesPage() {
     queryFn: async () => {
       const { data, error } = await supabase.from("client_products").select("product_id, status").eq("client_id", detalhe!);
       if (error) throw error;
-      return (data ?? []).map((row) => ({ product_id: row.product_id, status: row.status as "implantacao" | "suporte" | "consultoria" }));
+      return (data ?? []).map((row) => ({ product_id: row.product_id, status: row.status as "implantacao" | "suporte" | "consultoria", analyst_id: row.analyst_id ?? "" }));
     },
   });
 
@@ -122,7 +136,7 @@ function ClientesPage() {
     queryKey: ["client-products-edit", form?.id],
     enabled: !!form?.id,
     queryFn: async () => {
-      const { data, error } = await supabase.from("client_products").select("product_id, status").eq("client_id", form!.id!);
+      const { data, error } = await supabase.from("client_products").select("product_id, status, analyst_id").eq("client_id", form!.id!);
       if (error) throw error;
       return (data ?? []).map((row) => ({ product_id: row.product_id, status: row.status as "implantacao" | "suporte" | "consultoria" }));
     },
@@ -204,8 +218,10 @@ function ClientesPage() {
 
   const saveClient = useMutation({
     mutationFn: async (values: ClientForm) => {
+      if (!values.product_id || !values.analyst_id) throw new Error("Informe o Produto principal e o Analista responsável antes de salvar.");
+      const selectedProductIds = [...new Set([...values.product_ids, values.product_id])];
       const payload = {
-        product_id: values.product_ids[0] || values.product_id || null,
+        product_id: values.product_id,
         cnpj: values.cnpj.replace(/\D/g, "") || null,
         razao_social: values.razao_social,
         nome_fantasia: values.nome_fantasia || null,
@@ -232,7 +248,7 @@ function ClientesPage() {
         if (existingLinksError) throw existingLinksError;
 
         const existingIds = new Set((existingLinks ?? []).map((row) => row.product_id));
-        const desiredIds = new Set(values.product_ids);
+        const desiredIds = new Set(selectedProductIds);
 
         const removedIds = [...existingIds].filter((productId) => !desiredIds.has(productId));
         if (removedIds.length > 0) {
@@ -244,11 +260,12 @@ function ClientesPage() {
           if (error) throw error;
         }
 
-        if (values.product_ids.length > 0) {
+        if (selectedProductIds.length > 0) {
           const { error } = await supabase.from("client_products").upsert(
-            values.product_ids.map((product_id) => ({
+            selectedProductIds.map((product_id) => ({
               client_id: values.id!,
               product_id,
+              analyst_id: values.analyst_id,
               status: values.product_statuses[product_id] ?? "implantacao",
             })),
             { onConflict: "client_id,product_id" },
@@ -262,9 +279,9 @@ function ClientesPage() {
       }
       const { data: createdClient, error } = await supabase.from("clients").insert({ ...payload, created_by: user.id }).select("id").single();
       if (error) throw error;
-      if (values.product_ids.length > 0 && createdClient) {
+      if (selectedProductIds.length > 0 && createdClient) {
         const { error: productLinksError } = await supabase.from("client_products").insert(
-          values.product_ids.map((product_id) => ({ client_id: createdClient.id, product_id, status: values.product_statuses[product_id] ?? "implantacao" })),
+          selectedProductIds.map((product_id) => ({ client_id: createdClient.id, product_id, analyst_id: values.analyst_id, status: values.product_statuses[product_id] ?? "implantacao" })),
         );
         if (productLinksError) throw productLinksError;
       }
@@ -312,7 +329,7 @@ function ClientesPage() {
             Informe o CNPJ para trazer os dados da Receita automaticamente.
           </p>
         </div>
-        <Button size="sm" onClick={() => setForm({ ...emptyClient })}>
+        <Button size="sm" onClick={() => setForm({ ...emptyClient, analyst_id: isAnalista ? user.id : "" })}>
           <Plus className="size-4" /> Novo cliente
         </Button>
       </div>
@@ -367,6 +384,7 @@ function ClientesPage() {
                           id: client.id,
                           product_id: client.product_id ?? "",
                           product_ids: client.product_id ? [client.product_id] : [],
+                          analyst_id: "",
                           product_statuses: {},
                           cnpj: client.cnpj ?? "",
                           razao_social: client.razao_social,
@@ -530,6 +548,10 @@ function ClientesPage() {
               className="space-y-3"
               onSubmit={(e) => {
                 e.preventDefault();
+                if (!form.product_id || !form.analyst_id) {
+                  toast.error("Informe o Produto principal e o Analista responsável antes de salvar.");
+                  return;
+                }
                 saveClient.mutate(form);
               }}
             >
@@ -723,7 +745,7 @@ function ClientesPage() {
                     <div className="space-y-1.5">
                       <Label>Produto / sistema principal</Label>
                       <p className="text-xs text-muted-foreground">Este produto será levado automaticamente para novos projetos deste cliente.</p>
-                      <Select value={form.product_id || undefined} onValueChange={(value) => setForm({ ...form, product_id: value })}>
+                      <Select value={form.product_id || undefined} onValueChange={(value) => setForm({ ...form, product_id: value, product_ids: [...new Set([...form.product_ids, value])] })}>
                         <SelectTrigger className="w-full">
                           <SelectValue placeholder={productsQuery.isLoading ? "Carregando produtos..." : "Selecione o produto / sistema"} />
                         </SelectTrigger>
@@ -734,6 +756,20 @@ function ClientesPage() {
                         </SelectContent>
                       </Select>
                     </div>
+                  </div>
+                  <div className="mt-4 space-y-1.5">
+                    <Label>Analista responsável *</Label>
+                    {isAnalista ? (
+                      <Input value={analystsQuery.data?.find((analyst) => analyst.id === user.id)?.name ?? user.email ?? "Analista logado"} disabled />
+                    ) : (
+                      <Select value={form.analyst_id || undefined} onValueChange={(value) => setForm({ ...form, analyst_id: value })>
+                        <SelectTrigger className="w-full"><SelectValue placeholder={analystsQuery.isLoading ? "Carregando analistas..." : "Selecione o analista responsável"} /></SelectTrigger>
+                        <SelectContent>
+                          {(analystsQuery.data ?? []).map((analyst) => <SelectItem key={analyst.id} value={analyst.id}>{analyst.name} · {analyst.email}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    )}
+                    <p className="text-xs text-muted-foreground">O cliente ficará vinculado à carteira do analista desde o cadastro, mesmo antes de criar um projeto.</p>
                   </div>
                 </TabsContent>
               </Tabs>
