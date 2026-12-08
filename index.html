@@ -4898,7 +4898,7 @@ function imprimirControleHoras(){
  '</style></head><body><header class="report-header"><div>'+(logo?'<img class="brand" src="'+logo+'">':'<div class="brand-fallback">HPRO</div>')+'</div><div class="report-heading"><div class="eyebrow">Documento institucional · IMPLANTA</div><h1>CONTROLE DE HORAS</h1><p>'+esc(service)+' · Relatório de acompanhamento</p></div></header>'+
  '<section class="identification"><div><span>Cliente</span><strong>'+esc(client.name||cur.c||'Não informado')+'</strong></div><div><span>Projeto</span><strong>'+esc(cur.n||'Não informado')+'</strong></div><div><span>Analista responsável</span><strong>'+esc(analyst||'Não informado')+'</strong></div><div><span>Emitido em</span><strong>'+esc(emitted)+'</strong></div></section>'+
  '<main>'+report.innerHTML+'</main><footer class="report-footer"><span class="institution">HPRO · IMPLANTA</span><span>Controle de Horas · Documento gerado em '+esc(emitted)+'</span><span>Página <b class="page-number"></b></span></footer>'+
- '<script>window.addEventListener("load",function(){setTimeout(function(){window.focus();window.print()},250)});</script></body></html>';
+ '<script>window.addEventListener("load",function(){setTimeout(function(){window.focus();window.print()},250)});</scr'+'ipt></body></html>';
  w.document.open();w.document.write(html);w.document.close();
 }
 function normalizeDiaryTime(v){const x=String(v||'').trim();const m=x.match(/^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?$/);return m?m[1]+':'+m[2]:''}
