@@ -3889,15 +3889,13 @@ function moduleCronStatus(name,records){
  const moduleId=String(entry?.[2]?.dbId||'');
  const moduleSubs=[...(entry?.[1]||[])].filter(Boolean);
  const refs=Array.isArray(entry?.[2]?.submoduleRefs)?entry[2].submoduleRefs:[];
- const all=records||[];
+ // A situação é sempre calculada com o conjunto completo de registros do projeto,
+ // independentemente do filtro da tela ou da origem (tela/PDF).
+ const all=allTrainingRecords();
  const relevant=all.filter(t=>{
   const linkedId=String(t.moduleDbId||'');
   return moduleId&&linkedId?linkedId===moduleId:(norm(t.module)===norm(name)||(!t.module&&norm(t.name)===norm(name)));
  });
- // Registro formal de homologação do módulo tem prioridade sobre status residual.
- const moduleRows=relevant.filter(t=>!t.submodule&&!t.submoduleDbId);
- const latestModule=moduleRows.length?moduleRows[moduleRows.length-1]:null;
- if(latestModule&&(norm(latestModule.status)==='HOMOLOGADO'||(latestModule.homologationDate&&String(latestModule.homologationResponsible||'').trim())))return 'HOMOLOGADO';
  const latestFor=sub=>{
   const ref=refs.find(x=>norm(x.name)===norm(sub));
   const subId=String(ref?.id||'');
@@ -3906,14 +3904,18 @@ function moduleCronStatus(name,records){
  };
  const rows=moduleSubs.length?moduleSubs.map(sub=>({sub,task:latestFor(sub)})):Array.from(new Set(relevant.map(t=>String(t.submodule||'').trim()).filter(Boolean))).map(sub=>({sub,task:latestFor(sub)}));
  const current=rows.map(x=>x.task).filter(Boolean);
- const expected=moduleSubs.length||rows.length;
- const isHomologated=t=>!!t&&(norm(t.status)==='HOMOLOGADO'||!!(t.homologationDate&&String(t.homologationResponsible||'').trim()));
- if(expected>0&&rows.length===expected&&rows.every(x=>isHomologated(x.task)))return 'HOMOLOGADO';
- if(expected>0&&rows.length===expected&&rows.every(x=>x.task&&(!!x.task.trainingEndDate||['CONCLUIDO','HOMOLOGADO'].includes(norm(x.task.status)))))return 'CONCLUÍDO';
+ const moduleRows=relevant.filter(t=>!t.submodule&&!t.submoduleDbId);
+ const latestModule=moduleRows.length?moduleRows[moduleRows.length-1]:null;
+ const hasHom=t=>!!t&&!!t.homologationDate&&!!String(t.homologationResponsible||'').trim();
+ if(hasHom(latestModule)||current.some(hasHom))return 'HOMOLOGADO';
+ // Um único treinamento vigente de submódulo em andamento mantém o módulo em andamento.
+ const isActive=t=>!!t&&(norm(t.status)==='EM ANDAMENTO'||((t.trainingStartDate||t.trainingDate)&&!t.trainingEndDate&&!hasHom(t)));
+ if(current.some(isActive)||(!moduleSubs.length&&isActive(latestModule)))return 'EM ANDAMENTO';
+ const isComplete=t=>!!t&&(!!t.trainingEndDate||norm(t.status)==='CONCLUIDO');
+ if(current.some(isComplete)||(!moduleSubs.length&&isComplete(latestModule)))return 'CONCLUÍDO';
  const explicitlyReplanned=current.some(t=>norm(t.status)==='REPLANEJADO');
  const replanned=explicitlyReplanned||current.some(t=>t.plannedDateOriginal&&t.plannedDate&&t.plannedDateOriginal!==t.plannedDate);
  if(replanned)return 'REPLANEJADO';
- if(current.some(t=>t.trainingStartDate||t.trainingDate||['EM ANDAMENTO','CONCLUIDO','HOMOLOGADO'].includes(norm(t.status))))return 'EM ANDAMENTO';
  return 'PENDENTE';
 }
 function moduleCronCell(name,records,month,week,moduleMeta){
@@ -3991,6 +3993,23 @@ function cronQuarterHtml(title,months,displayRecords,year){
  h+='<tr><td class="activity-cell">'+esc(a.name)+'</td><td class="responsible-cell">'+esc(resp)+'</td>';
  months.forEach(m=>{for(let w=1;w<=5;w++){const cell=moduleCronCell(a.key,all,m,w,a.meta);if(!cell){h+='<td class="week-cell status-vazio"></td>';continue}const hasReschedule=!!(cell.scheduledDate&&cell.originalPlannedDate&&cell.scheduledDate!==cell.originalPlannedDate);let info='';if(cell.byPlanned){info+=(hasReschedule?'<span class="cron-training">Prev. original: '+esc(formatDateBR(cell.originalPlannedDate))+'</span><span class="cron-training">Nova previsão: '+esc(formatDateBR(cell.scheduledDate))+'</span>':'<span class="cron-training">Prev.: '+esc(formatDateBR(cell.scheduledDate))+'</span>')}cell.groups.forEach(group=>{const groupLabel=String(group.status||'').toUpperCase()==='CONCLUÍDO'?'Concluído':String(group.status||'');info+='<span class="cron-training">'+esc(groupLabel)+': '+esc(formatDateBR(group.date))+'</span>'});const primary=cell.groups[0]?.status||(cell.byPlanned?cell.status:'PENDENTE');const sc=cronStatusClass(primary);const bg=sc==='status-andamento'?'#f7e5bd':sc==='status-concluido'?'#dcefdc':sc==='status-homologado'?'#e5dcf4':sc==='status-replanejado'?'#f6e3b5':sc==='status-pendente'?'#f9d8d5':'#fff';const fg=sc==='status-andamento'?'#8a6825':sc==='status-concluido'?'#47734a':sc==='status-homologado'?'#6b4c8f':sc==='status-replanejado'?'#8a6825':sc==='status-pendente'?'#9f3d38':'#555';h+='<td class="week-cell '+sc+'" data-status="'+escAttr(primary)+'" style="background-color:'+bg+'!important;color:'+fg+'!important;box-shadow:inset 0 0 0 1px rgba(80,80,80,.10)" title="'+escAttr(a.name)+'">'+(cell.byPlanned?'<span class="cron-status" style="color:'+fg+'!important">'+esc(cell.status)+'</span><br>':'')+info+'</td>'}});
  h+='</tr>'});return h+'</tbody></table></div>'}
+function cronModuleSummaryData(name){
+ const norm=v=>String(v||'').trim().toUpperCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/_/g,' ').replace(/\\s+/g,' ');
+ const all=allTrainingRecords();
+ const entry=(cur?.m||[]).find(m=>Array.isArray(m)&&norm(m[0])===norm(name));
+ const moduleId=String(entry?.[2]?.dbId||'');
+ const records=all.filter(t=>{
+  const linkedId=String(t.moduleDbId||'');
+  return moduleId&&linkedId?linkedId===moduleId:(norm(t.module)===norm(name)||(!t.module&&norm(t.name)===norm(name)));
+ });
+ const status=moduleCronStatus(name,all);
+ const hom=records.filter(t=>t.homologationDate&&String(t.homologationResponsible||'').trim());
+ const conclusion=records.map(t=>t.trainingEndDate||'').filter(Boolean).sort().pop()||'';
+ const homDate=hom.map(t=>t.homologationDate).filter(Boolean).sort().pop()||'';
+ const homResp=[...new Set(hom.map(t=>String(t.homologationResponsible||'').trim()).filter(Boolean))].join(', ');
+ const hasStarted=records.some(t=>t.trainingStartDate||t.trainingDate||t.trainingEndDate);
+ return {name,status,conclusion,homDate,homResp,currentResp:status==='HOMOLOGADO'||hasStarted?'CLIENTE':'HPRO'};
+}
 function cronSummaryHtml(){
  let mods=[...(cur?.m||[])].map(m=>Array.isArray(m)?m[0]:null).filter(Boolean);
  if(!mods.length && Array.isArray(cur?.productIds)){
@@ -3999,7 +4018,14 @@ function cronSummaryHtml(){
  }
  mods=[...new Set(mods)];
  if(!mods.length)return '<div class="empty">Nenhum módulo principal vinculado ao projeto.</div>';
- let rows=mods.map(name=>{let ts=allTrainingRecords().filter(t=>t.module===name||t.name===name);let entry=(cur.m||[]).find(m=>Array.isArray(m)&&m[0]===name);let subs=entry?.[1]||[];let status=moduleCronStatus(name,ts),cls=cronStatusClass(status);let statusBg=cls==='status-andamento'?'#f7e5bd':cls==='status-concluido'?'#dcefdc':cls==='status-homologado'?'#e5dcf4':cls==='status-replanejado'?'#f6e3b5':cls==='status-pendente'?'#f9d8d5':'transparent';let statusFg=cls==='status-andamento'?'#8a6825':cls==='status-concluido'?'#47734a':cls==='status-homologado'?'#6b4c8f':cls==='status-replanejado'?'#8a6825':cls==='status-pendente'?'#9f3d38':'inherit';let homologated=status==='HOMOLOGADO';let hom=ts.filter(t=>t.homologationDate&&t.homologationResponsible);let realized=ts.filter(t=>t.trainingStartDate||t.trainingDate||t.trainingEndDate);let homDate=homologated?hom.map(t=>t.homologationDate).filter(Boolean).sort().pop()||'' : '';let homResp=homologated?[...new Set(hom.map(t=>t.homologationResponsible).filter(Boolean))].join(', '):'';let currentResp=status==='HOMOLOGADO'?'CLIENTE':realized.length?'CLIENTE':'HPRO';let conclusion=['CONCLUIDO','HOMOLOGADO'].includes(String(status||'').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/_/g,' ').replace(/\s+/g,' '))?realized.map(t=>t.trainingEndDate||t.trainingDate||'').filter(Boolean).sort().pop()||'':'';return '<tr><td class="phase">'+esc(name)+'</td><td class="summary-status-cell '+cls+'" data-status="'+escAttr(status)+'" style="background-color:'+statusBg+' !important;background:'+statusBg+' !important;color:'+statusFg+' !important;font-weight:700 !important;text-align:center !important;box-shadow:inset 0 0 0 9999px '+statusBg+' !important"><span class="summary-status" style="display:inline-block;padding:4px 8px;border-radius:6px;background-color:'+statusBg+' !important;background:'+statusBg+' !important;color:'+statusFg+' !important;font-weight:700 !important;box-shadow:inset 0 0 0 9999px '+statusBg+' !important">'+esc(status)+'</span></td><td>'+esc(formatDateBR(conclusion))+'</td><td>'+esc(formatDateBR(homDate))+'</td><td>'+esc(homResp)+'</td><td>'+esc('Responsabilidade atual: '+currentResp)+'</td></tr>'}).join('');return '<div class="cron-summary"><table><thead><tr><th>FASE DO PROJETO</th><th>STATUS</th><th>CONCLUSÃO</th><th>DATA HOMOLOGAÇÃO</th><th>RESPONSÁVEL HOMOLOGAÇÃO</th><th>OBSERVAÇÕES</th></tr></thead><tbody>'+rows+'</tbody></table></div>'; }
+ const rows=mods.map(name=>{
+  const d=cronModuleSummaryData(name),cls=cronStatusClass(d.status);
+  const statusBg=cls==='status-andamento'?'#f7e5bd':cls==='status-concluido'?'#dcefdc':cls==='status-homologado'?'#e5dcf4':cls==='status-replanejado'?'#f6e3b5':cls==='status-pendente'?'#f9d8d5':'transparent';
+  const statusFg=cls==='status-andamento'?'#8a6825':cls==='status-concluido'?'#47734a':cls==='status-homologado'?'#6b4c8f':cls==='status-replanejado'?'#8a6825':cls==='status-pendente'?'#9f3d38':'inherit';
+  return '<tr><td class="phase">'+esc(d.name)+'</td><td class="summary-status-cell '+cls+'" data-status="'+escAttr(d.status)+'" style="background-color:'+statusBg+' !important;background:'+statusBg+' !important;color:'+statusFg+' !important;font-weight:700 !important;text-align:center !important;box-shadow:inset 0 0 0 9999px '+statusBg+' !important"><span class="summary-status" style="display:inline-block;padding:4px 8px;border-radius:6px;background-color:'+statusBg+' !important;background:'+statusBg+' !important;color:'+statusFg+' !important;font-weight:700 !important;box-shadow:inset 0 0 0 9999px '+statusBg+' !important">'+esc(d.status)+'</span></td><td>'+esc(formatDateBR(d.conclusion))+'</td><td>'+esc(formatDateBR(d.homDate))+'</td><td>'+esc(d.homResp)+'</td><td>'+esc('Responsabilidade atual: '+d.currentResp)+'</td></tr>';
+ }).join('');
+ return '<div class="cron-summary"><table><thead><tr><th>FASE DO PROJETO</th><th>STATUS</th><th>CONCLUSÃO</th><th>DATA HOMOLOGAÇÃO</th><th>RESPONSÁVEL HOMOLOGAÇÃO</th><th>OBSERVAÇÕES</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
 function applyCronStatusColors(root){(root||document).querySelectorAll('.week-cell').forEach(td=>{let s=(td.querySelector('.cron-status')?.textContent||td.textContent||'').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/_/g,' ');let bg='',fg='';if(s.includes('EM ANDAMENTO')){bg='#f7e5bd';fg='#8a6825'}else if(s.includes('CONCLUIDO')){bg='#dcefdc';fg='#47734a'}else if(s.includes('HOMOLOGADO')){bg='#e5dcf4';fg='#6b4c8f'}else if(s.includes('PENDENTE')){bg='#f9d8d5';fg='#9f3d38'}if(bg){td.style.setProperty('background-color',bg,'important');td.style.setProperty('color',fg,'important');let sp=td.querySelector('.cron-status');if(sp)sp.style.setProperty('color',fg,'important')}})}
 function renderCronRows(){let q=(document.getElementById('cronSearch')?.value||'').toLowerCase();let rec=allTrainingRecords().filter(t=>[t.name,t.module,t.submodule,t.month,t.responsible,t.status,t.subject].join(' ').toLowerCase().includes(q));let h='<h3 style="margin:18px 0 8px">RESUMO DE ENTREGAS</h3>'+cronSummaryHtml()+'<div class="status-legend"><b>Legenda:</b><span class="legend-item status-concluido">Concluído</span><span class="legend-item status-andamento">Em andamento</span><span class="legend-item status-homologado">Homologado</span><span class="legend-item status-pendente">Pendente</span></div><h3 style="margin:18px 0 8px;text-align:center">PRÓXIMOS PASSOS / ATIVIDADES</h3>';const monthNames=cronQuarterDefs[0][1].concat(cronQuarterDefs[1][1],cronQuarterDefs[2][1],cronQuarterDefs[3][1]);const quarters=new Map();cronPlannedModulesForPeriod(cronMonths,NaN).forEach(m=>{const year=Number(m.date.slice(0,4)),month=Number(m.date.slice(5,7))-1,quarter=Math.floor(month/3),key=year+'-'+quarter;if(!quarters.has(key))quarters.set(key,{year,quarter,months:monthNames.slice(quarter*3,quarter*3+3)});});[...quarters.values()].sort((a,b)=>a.year-b.year||a.quarter-b.quarter).forEach(x=>{h+=cronQuarterHtml((x.quarter+1)+'º Trimestre de '+x.year,x.months,rec,x.year)});document.getElementById('cronRows').innerHTML=h+(rec.length?'':'<div class="empty">Nenhum treinamento encontrado para o filtro informado.</div>');applyCronStatusColors(document.getElementById('cronRows'));lzCronStatusColors(document.getElementById('cronRows'));lzCronSummaryColors(document.getElementById('cronRows'));lzStartCronStatusGuard()}
 
@@ -5279,7 +5305,13 @@ async function generateMapFile(){
   printProjectPdf('Mapa',body);
  }catch(err){console.error('Erro ao gerar Mapa PDF',err);alert('Não foi possível gerar o Mapa. Os dados de módulos e submódulos foram preservados.\n\n'+(err?.message||err));}
 }
-function cronOfficialSummary(){const ts=allTrainingRecords(),mods=[...new Set((cur.m||[]).map(m=>m[0]).filter(Boolean))];return mods.map(name=>{const recs=ts.filter(t=>(t.module||t.name||'').toUpperCase()===String(name).toUpperCase()),status=moduleCronStatus(name,recs),completed=['CONCLUIDO','HOMOLOGADO'].includes(String(status||'').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/_/g,' ').replace(/\s+/g,' ')),realized=recs.filter(t=>t.trainingStartDate||t.trainingDate||t.trainingEndDate),hom=recs.filter(t=>t.homologationDate||t.status==='HOMOLOGADO'),conclusion=completed?(realized.map(t=>t.trainingEndDate||t.trainingDate||'').filter(Boolean).sort().pop()||''):'',homDate=hom.map(t=>t.homologationDate).filter(Boolean).sort().pop()||'',homResp=[...new Set(hom.map(t=>t.homologationResponsible||t.responsible).filter(Boolean))].join(', ');return '<tr><td>'+esc(name)+'</td><td>'+pdfStatusCell(status)+'</td><td>'+esc(pdfDate(conclusion))+'</td><td>'+esc(pdfDate(homDate))+'</td><td>'+esc(homResp)+'</td><td></td></tr>'}).join('')}
+function cronOfficialSummary(){
+ const mods=[...new Set((cur?.m||[]).map(m=>m[0]).filter(Boolean))];
+ return mods.map(name=>{
+  const d=cronModuleSummaryData(name);
+  return '<tr><td>'+esc(d.name)+'</td><td>'+pdfStatusCell(d.status)+'</td><td>'+esc(pdfDate(d.conclusion))+'</td><td>'+esc(pdfDate(d.homDate))+'</td><td>'+esc(d.homResp)+'</td><td>'+esc('Responsabilidade atual: '+d.currentResp)+'</td></tr>';
+ }).join('');
+}
 function cronQuarterHtmlOfficial(months,quarter,year){
  // Espelhar a regra da tela: o Mapa define os módulos e a previsão principal cria a célula pendente.
  const normPdfModule=v=>String(v||'').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
