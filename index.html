@@ -3894,7 +3894,7 @@ function moduleCronStatus(name,records){
  const all=allTrainingRecords();
  const relevant=all.filter(t=>{
   const linkedId=String(t.moduleDbId||'');
-  return moduleId&&linkedId?linkedId===moduleId:(norm(t.module)===norm(name)||(!t.module&&norm(t.name)===norm(name)));
+  return (!!moduleId&&!!linkedId&&linkedId===moduleId)||norm(t.module)===norm(name)||(!t.module&&norm(t.name)===norm(name));
  });
  const latestFor=sub=>{
   const ref=refs.find(x=>norm(x.name)===norm(sub));
@@ -3998,7 +3998,7 @@ function cronModuleSummaryData(name){
  const moduleId=String(entry?.[2]?.dbId||'');
  const records=all.filter(t=>{
   const linkedId=String(t.moduleDbId||'');
-  return moduleId&&linkedId?linkedId===moduleId:(norm(t.module)===norm(name)||(!t.module&&norm(t.name)===norm(name)));
+  return (!!moduleId&&!!linkedId&&linkedId===moduleId)||norm(t.module)===norm(name)||(!t.module&&norm(t.name)===norm(name));
  });
  const status=moduleCronStatus(name,all);
  const hom=records.filter(t=>t.homologationDate&&String(t.homologationResponsible||'').trim());
