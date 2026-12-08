@@ -195,6 +195,7 @@ function DiarioPage() {
           <Input id="ate" type="date" value={ate} onChange={(e) => setAte(e.target.value)} />
         </div>
         <div className="ml-auto">
+          <Button size="sm" variant="outline" onClick={printDiary}><FileText className="size-4" /> PDF do diário</Button>
           <Button
             size="sm"
             onClick={() =>
