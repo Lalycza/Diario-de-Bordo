@@ -3884,13 +3884,11 @@ function trainingRecords(){return allTrainingRecords().filter(t=>t.month&&t.week
 function taskForActivity(name,month,week){let tasks=trainingRecords(),matches=tasks.filter(t=>(t.module||'').toUpperCase()===name.toUpperCase()&&t.month===month&&Number(t.week)===Number(week));if(!matches.length)matches=tasks.filter(t=>(t.name||'').toUpperCase()===name.toUpperCase()&&t.month===month&&Number(t.week)===Number(week));return matches.length?matches[matches.length-1]:null}
 function quarterHasTraining(months){return trainingRecords().some(t=>months.includes(t.month))}
 function moduleCronStatus(name,records){
- const norm=v=>String(v||'').trim().toUpperCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/_/g,' ').replace(/\\s+/g,' ');
+ const norm=v=>String(v||'').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/_/g,' ').replace(/\s+/g,' ');
  const entry=(cur?.m||[]).find(m=>Array.isArray(m)&&norm(m[0])===norm(name));
  const moduleId=String(entry?.[2]?.dbId||'');
  const moduleSubs=[...(entry?.[1]||[])].filter(Boolean);
  const refs=Array.isArray(entry?.[2]?.submoduleRefs)?entry[2].submoduleRefs:[];
- // A situação é sempre calculada com o conjunto completo de registros do projeto,
- // independentemente do filtro da tela ou da origem (tela/PDF).
  const all=allTrainingRecords();
  const relevant=all.filter(t=>{
   const linkedId=String(t.moduleDbId||'');
@@ -3908,13 +3906,11 @@ function moduleCronStatus(name,records){
  const latestModule=moduleRows.length?moduleRows[moduleRows.length-1]:null;
  const hasHom=t=>!!t&&!!t.homologationDate&&!!String(t.homologationResponsible||'').trim();
  if(hasHom(latestModule)||current.some(hasHom))return 'HOMOLOGADO';
- // Um único treinamento vigente de submódulo em andamento mantém o módulo em andamento.
  const isActive=t=>!!t&&(norm(t.status)==='EM ANDAMENTO'||((t.trainingStartDate||t.trainingDate)&&!t.trainingEndDate&&!hasHom(t)));
  if(current.some(isActive)||(!moduleSubs.length&&isActive(latestModule)))return 'EM ANDAMENTO';
  const isComplete=t=>!!t&&(!!t.trainingEndDate||norm(t.status)==='CONCLUIDO');
  if(current.some(isComplete)||(!moduleSubs.length&&isComplete(latestModule)))return 'CONCLUÍDO';
- const explicitlyReplanned=current.some(t=>norm(t.status)==='REPLANEJADO');
- const replanned=explicitlyReplanned||current.some(t=>t.plannedDateOriginal&&t.plannedDate&&t.plannedDateOriginal!==t.plannedDate);
+ const replanned=current.some(t=>norm(t.status)==='REPLANEJADO'||(t.plannedDateOriginal&&t.plannedDate&&t.plannedDateOriginal!==t.plannedDate));
  if(replanned)return 'REPLANEJADO';
  return 'PENDENTE';
 }
@@ -3994,7 +3990,7 @@ function cronQuarterHtml(title,months,displayRecords,year){
  months.forEach(m=>{for(let w=1;w<=5;w++){const cell=moduleCronCell(a.key,all,m,w,a.meta);if(!cell){h+='<td class="week-cell status-vazio"></td>';continue}const hasReschedule=!!(cell.scheduledDate&&cell.originalPlannedDate&&cell.scheduledDate!==cell.originalPlannedDate);let info='';if(cell.byPlanned){info+=(hasReschedule?'<span class="cron-training">Prev. original: '+esc(formatDateBR(cell.originalPlannedDate))+'</span><span class="cron-training">Nova previsão: '+esc(formatDateBR(cell.scheduledDate))+'</span>':'<span class="cron-training">Prev.: '+esc(formatDateBR(cell.scheduledDate))+'</span>')}cell.groups.forEach(group=>{const groupLabel=String(group.status||'').toUpperCase()==='CONCLUÍDO'?'Concluído':String(group.status||'');info+='<span class="cron-training">'+esc(groupLabel)+': '+esc(formatDateBR(group.date))+'</span>'});const primary=cell.groups[0]?.status||(cell.byPlanned?cell.status:'PENDENTE');const sc=cronStatusClass(primary);const bg=sc==='status-andamento'?'#f7e5bd':sc==='status-concluido'?'#dcefdc':sc==='status-homologado'?'#e5dcf4':sc==='status-replanejado'?'#f6e3b5':sc==='status-pendente'?'#f9d8d5':'#fff';const fg=sc==='status-andamento'?'#8a6825':sc==='status-concluido'?'#47734a':sc==='status-homologado'?'#6b4c8f':sc==='status-replanejado'?'#8a6825':sc==='status-pendente'?'#9f3d38':'#555';h+='<td class="week-cell '+sc+'" data-status="'+escAttr(primary)+'" style="background-color:'+bg+'!important;color:'+fg+'!important;box-shadow:inset 0 0 0 1px rgba(80,80,80,.10)" title="'+escAttr(a.name)+'">'+(cell.byPlanned?'<span class="cron-status" style="color:'+fg+'!important">'+esc(cell.status)+'</span><br>':'')+info+'</td>'}});
  h+='</tr>'});return h+'</tbody></table></div>'}
 function cronModuleSummaryData(name){
- const norm=v=>String(v||'').trim().toUpperCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/_/g,' ').replace(/\\s+/g,' ');
+ const norm=v=>String(v||'').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/_/g,' ').replace(/\s+/g,' ');
  const all=allTrainingRecords();
  const entry=(cur?.m||[]).find(m=>Array.isArray(m)&&norm(m[0])===norm(name));
  const moduleId=String(entry?.[2]?.dbId||'');
