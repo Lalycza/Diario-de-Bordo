@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { CalendarClock, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { CalendarClock, FileText, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -22,6 +22,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useProject } from "@/lib/useProject";
 import { registerDocumentationUpdate } from "@/lib/documentation";
+import { escapeReportHtml, openHproReport } from "@/lib/report-pdf";
 
 export const Route = createFileRoute("/_authenticated/projeto/$projectId/diario")({
   head: () => ({
@@ -130,6 +131,38 @@ function DiarioPage() {
     },
     onSuccess: invalidate,
   });
+
+
+  const printDiary = () => {
+    const text = (value: string | null | undefined) =>
+      escapeReportHtml(value || "—").split("\n").join("<br>");
+    const entries = logs.map((log) =>
+      '<article class="diary-entry"><h2>' + escapeReportHtml(formatDate(log.data_reuniao)) +
+      (log.hora_reuniao ? " · " + escapeReportHtml(formatTime(log.hora_reuniao)) : "") +
+      '</h2>' +
+      (log.participantes ? '<p><b>Participantes:</b> ' + text(log.participantes) + '</p>' : '') +
+      (log.analista ? '<p><b>Analista:</b> ' + text(log.analista) + '</p>' : '') +
+      (log.pauta ? '<section><h3>Pauta do dia</h3><p>' + text(log.pauta) + '</p></section>' : '') +
+      (log.tarefa_cliente ? '<section><h3>Tarefa do cliente</h3><p>' + text(log.tarefa_cliente) + '</p></section>' : '') +
+      (log.tarefa_hpro ? '<section><h3>Tarefa HPro</h3><p>' + text(log.tarefa_hpro) + '</p></section>' : '') +
+      (log.observacoes ? '<section><h3>Observações / ocorrências</h3><p>' + text(log.observacoes) + '</p></section>' : '') +
+      (log.proximo_treinamento ? '<p><b>Próximo treinamento:</b> ' + escapeReportHtml(formatDate(log.proximo_treinamento)) + '</p>' : '') +
+      '</article>'
+    ).join("");
+    const period = de || ate ? (de ? formatDate(de) : "Início") + " a " + (ate ? formatDate(ate) : "Atual") : "Todos os registros";
+    const contentHtml = '<style>.diary-entry{border:1px solid #dce6ef;border-radius:7px;padding:12px;margin:0 0 12px;break-inside:avoid}.diary-entry h2{color:#173e5c;font-size:12px;border-bottom:1px solid #e5edf4;padding-bottom:7px}.diary-entry h3{color:#246b9a;font-size:9px;text-transform:uppercase;margin:8px 0 3px}.diary-entry p{font-size:9px;line-height:1.5;margin:3px 0;white-space:normal}</style>' +
+      '<div class="summary-grid"><div class="summary-card"><div class="label">Registros</div><div class="value">' + logs.length + '</div></div><div class="summary-card"><div class="label">Período</div><div class="value" style="font-size:11px">' + escapeReportHtml(period) + '</div></div></div>' +
+      '<section class="section"><h2 class="section-title">Histórico do diário de bordo</h2>' + (entries || '<p>Nenhum registro encontrado.</p>') + '</section>';
+    openHproReport({
+      title: "Diário de Bordo",
+      subtitle: "Histórico de reuniões, treinamentos e acompanhamentos",
+      client: project.data?.cliente,
+      project: project.data?.name,
+      responsible: project.data?.analista,
+      period,
+      contentHtml,
+    });
+  };
 
   const logs = (logsQuery.data ?? []).filter((log) => {
     if (de && log.data_reuniao < de) return false;
