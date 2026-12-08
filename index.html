@@ -5372,6 +5372,21 @@ async function pdfDiary(){
    if(!r.error&&Array.isArray(r.data))rows=r.data.map(x=>({date:x.data_reuniao,time:x.hora_reuniao,participants:x.participantes,pauta:x.pauta,hpro:x.tarefas_hpro,client:x.tarefas_cliente,next:x.proxima_visita,billing:x.gerar_cobranca}));
   }catch(e){console.warn('Diário PDF: não foi possível carregar logs do Supabase',e)}
  }
+ // Ordem cronológica decrescente: mais recente primeiro (data + horário).
+ const diaryStamp=value=>{
+  const raw=String(value||'').trim();
+  if(!raw)return 0;
+  const m=raw.match(/^(\\d{4})-(\\d{2})-(\\d{2})/);
+  if(m)return new Date(Number(m[1]),Number(m[2])-1,Number(m[3])).getTime();
+  const br=raw.match(/^(\\d{2})\\/(\\d{2})\\/(\\d{4})/);
+  if(br)return new Date(Number(br[3]),Number(br[2])-1,Number(br[1])).getTime();
+  const parsed=Date.parse(raw);return Number.isNaN(parsed)?0:parsed;
+ };
+ const diaryTime=value=>{
+  const m=String(value||'').match(/(\\d{1,2}):(\\d{2})(?::(\\d{2}))?/);
+  return m?(Number(m[1])*3600+Number(m[2])*60+Number(m[3]||0))*1000:0;
+ };
+ rows=[...rows].sort((a,b)=>(diaryStamp(b.date)+diaryTime(b.time))-(diaryStamp(a.date)+diaryTime(a.time)));
  const meta=pdfProjectModelMeta(),p=meta.p,emitted=new Date().toLocaleString('pt-BR');
  const clientName=meta.cli.name||cur.c||'Não informado';
  const analyst=meta.analyst||'Não informado';
