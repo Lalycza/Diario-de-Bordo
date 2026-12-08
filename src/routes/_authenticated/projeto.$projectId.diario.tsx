@@ -150,7 +150,7 @@ function DiarioPage() {
       '</article>'
     ).join("");
     const period = de || ate ? (de ? formatDate(de) : "Início") + " a " + (ate ? formatDate(ate) : "Atual") : "Todos os registros";
-    const contentHtml = '<style>.diary-entry{border:1px solid #dce6ef;border-radius:7px;padding:12px;margin:0 0 12px;break-inside:avoid}.diary-entry h2{color:#173e5c;font-size:12px;border-bottom:1px solid #e5edf4;padding-bottom:7px}.diary-entry h3{color:#246b9a;font-size:9px;text-transform:uppercase;margin:8px 0 3px}.diary-entry p{font-size:9px;line-height:1.5;margin:3px 0;white-space:normal}</style>' +
+    const contentHtml = '<style>.diary-entry{background:#edf3f8;border:1px solid #d5e1eb;border-left:4px solid #1687c9;border-radius:7px;padding:12px 14px;margin:0 0 12px;break-inside:avoid}.diary-entry h2{color:#173e5c;font-size:12px;border-bottom:1px solid #d5e1eb;padding-bottom:7px}.diary-entry h3{color:#246b9a;font-size:9px;text-transform:uppercase;margin:8px 0 3px}.diary-entry p{font-size:9px;line-height:1.5;margin:3px 0;white-space:normal}</style>' +
       '<div class="summary-grid"><div class="summary-card"><div class="label">Registros</div><div class="value">' + logs.length + '</div></div><div class="summary-card"><div class="label">Período</div><div class="value" style="font-size:11px">' + escapeReportHtml(period) + '</div></div></div>' +
       '<section class="section"><h2 class="section-title">Histórico do diário de bordo</h2>' + (entries || '<p>Nenhum registro encontrado.</p>') + '</section>';
     openHproReport({
