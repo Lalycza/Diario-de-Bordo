@@ -57,13 +57,13 @@ export function openHproReport(options: HproReportOptions): void {
     .report { width: 100%; }
     .report-header {
       display: flex; align-items: center; justify-content: space-between; gap: 20px;
-      padding: 0 0 13px; margin-bottom: 15px; border-bottom: 3px solid #1687c9;
+      padding: 18px 20px; margin: 0 0 15px; background: #102b46; border-radius: 7px; border-bottom: 4px solid #1687c9;
     }
-    .brand { display: block; width: 138px; max-height: 52px; object-fit: contain; object-position: left center; }
+    .brand { display: block; width: 138px; max-height: 52px; object-fit: contain; object-position: left center; filter: brightness(0) invert(1); }
     .report-heading { text-align: right; min-width: 0; }
-    .eyebrow { color: #1687c9; font-size: 8px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; }
-    .report-heading h1 { color: #142d46; font-size: 17px; line-height: 1.2; margin: 4px 0; text-transform: uppercase; }
-    .subtitle { color: #64748b; font-size: 9px; margin: 0; }
+    .eyebrow { color: #b9d8ee; font-size: 8px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; }
+    .report-heading h1 { color: #fff; font-size: 17px; line-height: 1.2; margin: 5px 0; text-transform: uppercase; letter-spacing: .5px; }
+    .subtitle { color: #e2edf5; font-size: 9px; margin: 0; }
     .identification {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px;
       padding: 11px 13px; margin-bottom: 16px; background: #f3f7fb;
