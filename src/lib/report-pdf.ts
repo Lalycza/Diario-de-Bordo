@@ -47,7 +47,7 @@ export function openHproReport(options: HproReportOptions): void {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${escapeReportHtml(options.title)}</title>
   <style>
-    @page { size: A4; margin: 15mm 14mm 18mm; }
+    @page { size: A4; margin: 14mm 13mm 17mm; }
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
     body {
@@ -60,21 +60,21 @@ export function openHproReport(options: HproReportOptions): void {
       padding: 0 0 13px; margin-bottom: 15px; border-bottom: 3px solid #1687c9;
     }
     .brand { display: block; width: 138px; max-height: 52px; object-fit: contain; object-position: left center; }
-    .heading { text-align: right; min-width: 0; }
+    .report-heading { text-align: right; min-width: 0; }
     .eyebrow { color: #1687c9; font-size: 8px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; }
-    h1 { color: #142d46; font-size: 18px; line-height: 1.2; margin: 4px 0; }
+    .report-heading h1 { color: #142d46; font-size: 17px; line-height: 1.2; margin: 4px 0; text-transform: uppercase; }
     .subtitle { color: #64748b; font-size: 9px; margin: 0; }
-    .metadata {
+    .identification {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 18px;
       padding: 11px 13px; margin-bottom: 16px; background: #f3f7fb;
       border: 1px solid #dce6ef; border-radius: 7px;
     }
-    .meta-item { min-width: 0; }
-    .meta-item span {
+    .identification > div { min-width: 0; }
+    .identification span {
       display: block; margin-bottom: 2px; color: #6b7b8f; font-size: 8px;
       font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
     }
-    .meta-item strong { color: #243b53; font-size: 10px; overflow-wrap: anywhere; }
+    .identification strong { color: #243b53; font-size: 10px; overflow-wrap: anywhere; }
     .section { margin: 13px 0; break-inside: auto; }
     .section-title {
       margin: 0 0 8px; padding: 0 0 6px; border-bottom: 1px solid #dce6ef;
@@ -91,6 +91,7 @@ export function openHproReport(options: HproReportOptions): void {
     tbody tr:nth-child(even) { background: #f7f9fb; }
     tbody tr { break-inside: avoid; }
     p { margin: 6px 0; }
+     .page-number:after { content: counter(page); }
     .report-footer {
       position: fixed; right: 0; bottom: -11mm; left: 0; display: flex;
       justify-content: space-between; gap: 12px; padding-top: 5px;
@@ -102,7 +103,7 @@ export function openHproReport(options: HproReportOptions): void {
       .report-footer { position: static; margin-top: 24px; }
     }
     @media print {
-      .metadata, .summary-card { break-inside: avoid; }
+      .identification, .summary-card { break-inside: avoid; }
       .report-footer { position: fixed; }
     }
   </style>
@@ -111,18 +112,18 @@ export function openHproReport(options: HproReportOptions): void {
   <div class="report">
     <header class="report-header">
       <img class="brand" src="/hpro-logo.svg" alt="HPro">
-      <div class="heading">
+      <div class="report-heading">
         <div class="eyebrow">Documento institucional · IMPLANTA</div>
         <h1>${escapeReportHtml(options.title)}</h1>
         <p class="subtitle">${escapeReportHtml(options.subtitle ?? "Relatório de acompanhamento")}</p>
       </div>
     </header>
-    ${metadataHtml ? `<section class="metadata">${metadataHtml}</section>` : ""}
+    ${metadataHtml ? `<section class="identification">${metadataHtml}</section>` : ""}
     <main>${options.contentHtml}</main>
     <footer class="report-footer">
       <span class="institution">HPRO · IMPLANTA</span>
       <span>${escapeReportHtml(options.title)} · Emitido em ${escapeReportHtml(emittedAt)}</span>
-      <span>Documento institucional</span>
+      <span>Página <b class="page-number"></b></span>
     </footer>
   </div>
 </body>
