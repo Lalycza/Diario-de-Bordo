@@ -7542,7 +7542,7 @@ async function bootPublicSurvey(){
  if(!token)return false;
  const renderPublicError=(message)=>{
   const safeMessage=esc(message||'Ocorreu um erro inesperado.');
-  const panel='<div class="survey-shell"><header class="survey-header"><div class="survey-brand">HPRO</div><div><div class="survey-eyebrow">DOCUMENTO INSTITUCIONAL · IMPLANTA</div><h1>Pesquisa de satisfação</h1></div></header><div class="survey-error">Não foi possível carregar esta pesquisa.<br>'+safeMessage+'<br>Solicite um novo link à equipe de implantação.</div></div>';
+  const panel='<div class="survey-shell"><header class="survey-header"><div class="survey-brand"><img src="${logoData}" alt="HPRO" /></div><div><div class="survey-eyebrow">DOCUMENTO INSTITUCIONAL · IMPLANTA</div><h1>Pesquisa de satisfação</h1></div></header><div class="survey-error">Não foi possível carregar esta pesquisa.<br>'+safeMessage+'<br>Solicite um novo link à equipe de implantação.</div></div>';
   const target=document.getElementById('home')||document.getElementById('login')||document.body;
   target.innerHTML=panel;target.classList.remove('hidden');
   document.getElementById('login')?.classList.add('hidden');
@@ -7562,7 +7562,7 @@ async function bootPublicSurvey(){
   if(!style){style=document.createElement('style');style.id='publicSurveyStyles';style.textContent=`
    #home .survey-shell{width:100%;max-width:1120px;margin:12px auto 36px;background:#fff;border:1px solid #dce5ed;border-radius:16px;box-shadow:0 12px 36px rgba(25,55,80,.09);overflow:hidden;color:#243247;font-family:Arial,Helvetica,sans-serif}
    #home .survey-header{display:flex;align-items:center;gap:22px;padding:28px clamp(20px,4vw,44px);border-bottom:3px solid #1687c9;background:linear-gradient(110deg,#f8fbfd,#fff)}
-   #home .survey-brand{width:76px;height:58px;flex:0 0 76px;display:flex;align-items:center;justify-content:center;border:2px solid #1687c9;border-radius:10px;color:#126da7;font-size:21px;font-weight:800;letter-spacing:1px}
+   #home .survey-brand{width:132px;height:58px;flex:0 0 132px;display:flex;align-items:center;justify-content:flex-start}#home .survey-brand img{display:block;max-width:100%;max-height:56px;width:auto;height:auto;object-fit:contain}
    #home .survey-eyebrow{font-size:10px;font-weight:700;letter-spacing:1.5px;color:#1680b8;margin-bottom:7px}
    #home .survey-header h1{margin:0;color:#243247;font-size:clamp(21px,3vw,29px);line-height:1.2}
    #home .survey-intro{padding:22px clamp(20px,4vw,44px) 8px;color:#526579;font-size:14px;line-height:1.6}
@@ -7582,9 +7582,9 @@ async function bootPublicSurvey(){
    #home .survey-submit{min-height:44px;padding:0 26px;border:0;border-radius:8px;background:#137eb5;color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(19,126,181,.18)}
    #home .survey-submit:hover{background:#0f6999}
    #home .survey-error{margin:26px;padding:18px;border:1px solid #f0d1ce;border-radius:10px;background:#fff7f6;color:#9f3d38;line-height:1.6}
-   @media(max-width:640px){#home .survey-header{align-items:flex-start;gap:14px;padding:22px 18px}#home .survey-brand{width:58px;height:48px;flex-basis:58px;font-size:17px}#home .survey-fields{grid-template-columns:1fr;gap:12px}#home .survey-submit{width:100%}}
+   @media(max-width:640px){#home .survey-header{align-items:flex-start;gap:14px;padding:22px 18px}#home .survey-brand{width:112px;height:48px;flex-basis:112px}#home .survey-brand img{max-height:46px}#home .survey-fields{grid-template-columns:1fr;gap:12px}#home .survey-submit{width:100%}}
   `;document.head.appendChild(style)}
-  home.innerHTML='<div class="survey-shell"><header class="survey-header"><div class="survey-brand">HPRO</div><div><div class="survey-eyebrow">DOCUMENTO INSTITUCIONAL · IMPLANTA</div><h1>Pesquisa de satisfação</h1></div></header><div class="survey-intro">Sua opinião é muito importante para nós. Responda às questões abaixo para avaliarmos sua experiência com a implantação e o atendimento recebido.</div><div id="publicSurveyForm"><div class="survey-intro">Carregando pesquisa...</div></div></div>';
+  home.innerHTML='<div class="survey-shell"><header class="survey-header"><div class="survey-brand"><img src="${logoData}" alt="HPRO" /></div><div><div class="survey-eyebrow">DOCUMENTO INSTITUCIONAL · IMPLANTA</div><h1>Pesquisa de satisfação</h1></div></header><div class="survey-intro">Sua opinião é muito importante para nós. Responda às questões abaixo para avaliarmos sua experiência com a implantação e o atendimento recebido.</div><div id="publicSurveyForm"><div class="survey-intro">Carregando pesquisa...</div></div></div>';
   if(!window.supabase||!supabaseClient||typeof supabaseClient.rpc!=='function')throw new Error('O serviço da pesquisa não foi inicializado. Atualize a página ou solicite um novo link.');
   const {data,error}=await supabaseClient.rpc('get_public_survey_context',{p_token:token});
   if(error)throw error;
