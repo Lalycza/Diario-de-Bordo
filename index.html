@@ -7542,14 +7542,14 @@ async function bootPublicSurvey(){
  if(!token)return false;
  const renderPublicError=(message)=>{
   const safeMessage=esc(message||'Ocorreu um erro inesperado.');
-  const panel='<div class="box" style="max-width:900px;margin:40px auto"><h1>Pesquisa de satisfação</h1><div class="hint">Não foi possível carregar esta pesquisa.<br>'+safeMessage+'<br>Solicite um novo link à equipe de implantação.</div></div>';
+  const panel='<div class="box" style="width:100%;max-width:none;box-sizing:border-box;margin:0 auto;padding:clamp(20px,3vw,42px);text-align:left"><h1>Pesquisa de satisfação</h1><div class="hint">Não foi possível carregar esta pesquisa.<br>'+safeMessage+'<br>Solicite um novo link à equipe de implantação.</div></div>';
   const target=document.getElementById('home')||document.getElementById('login')||document.body;
   target.innerHTML=panel;
   target.classList.remove('hidden');
   document.getElementById('login')?.classList.add('hidden');
   document.getElementById('app')?.classList.remove('hidden');
   const side=document.querySelector('.side');if(side)side.style.display='none';
-  const main=document.querySelector('.main');if(main){main.style.marginLeft='0';main.style.maxWidth='1000px';main.style.margin='0 auto'}
+  const main=document.querySelector('.main');if(main){main.style.marginLeft='0';main.style.width='100%';main.style.maxWidth='none';main.style.boxSizing='border-box';main.style.padding='clamp(12px,2vw,32px)';main.style.margin='0'}
  };
  try{
   const login=document.getElementById('login');
@@ -7562,7 +7562,7 @@ async function bootPublicSurvey(){
   const main=document.querySelector('.main');if(main){main.style.marginLeft='0';main.style.maxWidth='1000px';main.style.margin='0 auto'}
   home.classList.remove('hidden');
   ['proj','users','catalog','clients'].forEach(id=>document.getElementById(id)?.classList.add('hidden'));
-  home.innerHTML='<div class="box" style="max-width:900px;margin:40px auto"><h1>Pesquisa de satisfação — Entrega de Produto / Projeto</h1><p class="muted">Responda à pesquisa abaixo. As respostas serão encaminhadas à equipe de implantação.</p><div id="publicSurveyForm">Carregando...</div></div>';
+  home.innerHTML='<div class="box" style="width:100%;max-width:none;box-sizing:border-box;margin:0 auto;padding:clamp(20px,3vw,42px);text-align:left"><h1>Pesquisa de satisfação — Entrega de Produto / Projeto</h1><p class="muted">Responda à pesquisa abaixo. As respostas serão encaminhadas à equipe de implantação.</p><div id="publicSurveyForm">Carregando...</div></div>';
   if(!window.supabase||!supabaseClient||typeof supabaseClient.rpc!=='function')throw new Error('O serviço da pesquisa não foi inicializado. Atualize a página ou solicite um novo link.');
   const {data,error}=await supabaseClient.rpc('get_public_survey_context',{p_token:token});
   if(error)throw error;
