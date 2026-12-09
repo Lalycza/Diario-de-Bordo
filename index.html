@@ -5488,7 +5488,43 @@ function pdfDocs(){let items=(cur.docs||[]).map(d=>'<div class="item"><b>'+esc(d
 function pdfEmails(){let items=(cur.emails||[]).map(e=>'<div class="item"><b>'+esc(e.subject)+'</b><div class="meta">Para: '+esc(e.to)+' · '+esc(e.date)+' · '+esc(e.status)+'</div><p class="pre">'+esc(e.body)+'</p></div>').join('')||'<div class="item">Nenhum e-mail registrado.</div>';printProjectPdf('Histórico de E-mails','<h2>Registros de comunicação</h2>'+items)}
 function pdfPhase(type){let key=type==='kickoff'?'kickoff':'handoff';let title=type==='kickoff'?'Kickoff':'Handoff';let d=cur[key]||{};printProjectPdf(title,'<h2>Status</h2><div class="item">'+esc(d.status||'Não preenchido')+'</div><h2>Informações</h2><div class="item pre">'+esc(d.notes||'Nenhuma informação cadastrada.')+'</div>')}
 function pesquisaPdfBody(){let d=pesquisaData(),a=d.answers||{},gl=d.goLiveConfirmation||{};return '<h2>PESQUISA DE SATISFAÇÃO — ENTREGA DE PRODUTO / PROJETO</h2><div class="item"><b>Status:</b> '+esc(d.status||'Pendente')+'<br><b>Empresa:</b> '+esc(d.respondent.company||cur.c)+'<br><b>Nome:</b> '+esc(d.respondent.name||'')+'<br><b>Cargo/função:</b> '+esc(d.respondent.role||'')+'<br><b>E-mail:</b> '+esc(d.respondent.email||'')+'<br><b>Produto em atuação:</b> '+esc(d.respondent.product||'')+'</div><h3>Confirmação do Go Live / utilização</h3><table><thead><tr><th>Módulo</th><th>Situação</th><th>Go Live</th><th>Observação</th></tr></thead><tbody>'+((cur.m||[]).map(m=>{let x=gl[m[0]]||{};return '<tr><td>'+esc(m[0])+'</td><td>'+esc(x.status||'')+'</td><td>'+esc(formatDateBR(x.date)||'—')+'</td><td>'+esc(x.use||'')+'</td></tr>'}).join('')||'<tr><td colspan="4">Nenhum módulo.</td></tr>')+'</tbody></table><h3>Avaliação</h3>'+surveyQuestions.map((q,i)=>'<div class="item"><b>'+(i+1)+'. '+esc(q[1])+'</b><div>Resposta: '+esc(a[q[0]]||'Não respondido')+(q[2]==='scale'?' — escala 0 a 10':'')+'</div></div>').join('')+'<div class="item"><b>17. Existe alguma sugestão ou comentário adicional?</b><div class="pre">'+esc(d.comment||'')+'</div></div>'}
-function pdfPesquisa(){if(!cur)return;let body=pesquisaPdfBody();let preview='<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px"><div><b>Prévia da Pesquisa enviada ao cliente</b><div class="muted">Confira o conteúdo antes de imprimir ou salvar como PDF.</div></div><div><button class="primary" onclick="printPesquisaPdf()">🖨 Imprimir / Salvar PDF</button> <button class="secondary" onclick="closeModal()">Fechar</button></div></div><div style="background:#fff;border:1px solid #dce2eb;border-radius:10px;padding:20px;max-height:70vh;overflow:auto"><div class="brand"><img src="'+logoData+'"><div><div style="font-size:11px;color:#64748b">DOCUMENTO DE IMPLANTAÇÃO</div><h1>Pesquisa de Satisfação</h1><div class="meta">Projeto: '+esc(cur.n)+' · Cliente: '+esc(cur.c)+' · Analista: '+esc(cur.owner||'')+'</div></div></div>'+body+'</div>';document.getElementById('modalbox').innerHTML=preview;document.getElementById('modal').classList.remove('hidden')}
+function pdfPesquisa(){
+ if(!cur)return;
+ const body=pesquisaPdfBody();
+ const client=(clientsData||[]).find(c=>String(c.id)===String(cur.clientId))||{};
+ const analyst=(usersData||[]).find(u=>String(u.email)===String(cur.owner))?.name||cur.owner||'Não informado';
+ const emitted=new Date().toLocaleString('pt-BR');
+ const logo=(typeof logoData==='string'&&logoData.startsWith('data:image/'))?logoData:'';
+ const preview='<style>'+
+ '#modalbox .survey-preview{font-family:Arial,Helvetica,sans-serif;color:#243247;font-size:10px;line-height:1.45;background:#fff;padding:22px;max-height:72vh;overflow:auto}'+
+ '#modalbox .survey-preview *{box-sizing:border-box}'+
+ '#modalbox .survey-preview .report-header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:0 0 13px;border-bottom:3px solid #1687c9;margin-bottom:16px}'+
+ '#modalbox .survey-preview .brand-logo{width:145px;max-height:55px;object-fit:contain;object-position:left center}'+
+ '#modalbox .survey-preview .brand-fallback{font-size:23px;font-weight:800;letter-spacing:1px;color:#126da7}'+
+ '#modalbox .survey-preview .report-heading{text-align:right}#modalbox .survey-preview .eyebrow{font-size:8px;font-weight:700;letter-spacing:1.4px;color:#1687c9;text-transform:uppercase}'+
+ '#modalbox .survey-preview .report-heading h1{font-size:17px;line-height:1.2;margin:4px 0;color:#142d46}#modalbox .survey-preview .report-heading p{font-size:9px;color:#64748b;margin:0}'+
+ '#modalbox .survey-preview .identification{display:grid;grid-template-columns:1fr 1fr;gap:7px 18px;padding:11px 13px;margin-bottom:14px;background:#f3f7fb;border:1px solid #dce6ef;border-radius:7px}'+
+ '#modalbox .survey-preview .identification div{min-width:0}#modalbox .survey-preview .identification span{display:block;font-size:8px;color:#6b7b8f;text-transform:uppercase;letter-spacing:.5px;font-weight:700;margin-bottom:2px}'+
+ '#modalbox .survey-preview .identification strong{font-size:10px;color:#243b53;overflow-wrap:anywhere}'+
+ '#modalbox .survey-preview main{display:block}#modalbox .survey-preview .item{border:1px solid #dce6ef;border-left:3px solid #1687c9;border-radius:6px;padding:10px 12px;margin:8px 0;background:#fff}'+
+ '#modalbox .survey-preview .item b{color:#173e5c}#modalbox .survey-preview .pre{white-space:pre-wrap;overflow-wrap:anywhere}'+
+ '#modalbox .survey-preview h2{font-size:12px;color:#173e5c;margin:17px 0 9px;padding-bottom:6px;border-bottom:1px solid #dce6ef}'+
+ '#modalbox .survey-preview h3{font-size:10px;color:#173e5c;margin:16px 0 7px;padding:7px 9px;background:#eaf2f8;border-left:3px solid #1687c9}'+
+ '#modalbox .survey-preview table{width:100%;border-collapse:collapse;margin:8px 0 16px;font-size:9px;table-layout:auto}#modalbox .survey-preview thead{display:table-header-group}'+
+ '#modalbox .survey-preview th{background:#eaf2f8;color:#24445f;font-size:8px;text-transform:uppercase;letter-spacing:.35px;font-weight:700}'+
+ '#modalbox .survey-preview th,#modalbox .survey-preview td{border:1px solid #dce4eb;padding:7px 8px;text-align:left;vertical-align:top}'+
+ '#modalbox .survey-preview tbody tr:nth-child(even){background:#f7f9fb}#modalbox .survey-preview td{overflow-wrap:anywhere}'+
+ '#modalbox .survey-preview .report-footer{border-top:1px solid #dce4eb;padding-top:6px;margin-top:20px;display:flex;justify-content:space-between;gap:10px;color:#8290a0;font-size:8px}'+
+ '#modalbox .survey-preview .report-footer .institution{font-weight:700;color:#45627a}'+
+ '@media(max-width:600px){#modalbox .survey-preview{padding:14px}#modalbox .survey-preview .report-header{gap:10px}#modalbox .survey-preview .brand-logo{width:105px}#modalbox .survey-preview .identification{grid-template-columns:1fr}#modalbox .survey-preview table{font-size:8px}#modalbox .survey-preview th,#modalbox .survey-preview td{padding:5px 4px}}'+
+ '</style>'+
+ '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap"><div><b>Prévia da Pesquisa enviada ao cliente</b><div class="muted">Confira o conteúdo antes de imprimir ou salvar como PDF.</div></div><div><button class="primary" onclick="printPesquisaPdf()">🖨 Imprimir / Salvar PDF</button> <button class="secondary" onclick="closeModal()">Fechar</button></div></div>'+
+ '<div class="survey-preview"><header class="report-header"><div>'+(logo?'<img class="brand-logo" src="'+logo+'" alt="HPRO">':'<div class="brand-fallback">HPRO</div>')+'</div><div class="report-heading"><div class="eyebrow">Documento institucional · IMPLANTA</div><h1>PESQUISA DE SATISFAÇÃO</h1><p>Relatório de avaliação do projeto</p></div></header>'+
+ '<section class="identification"><div><span>Cliente</span><strong>'+esc(client.name||cur.c||'Não informado')+'</strong></div><div><span>Projeto</span><strong>'+esc(cur.n||'Não informado')+'</strong></div><div><span>Analista responsável</span><strong>'+esc(analyst)+'</strong></div><div><span>Emitido em</span><strong>'+esc(emitted)+'</strong></div></section>'+
+ '<main>'+body+'</main><footer class="report-footer"><span class="institution">HPRO · IMPLANTA</span><span>Pesquisa de Satisfação · Documento gerado em '+esc(emitted)+'</span></footer></div>';
+ document.getElementById('modalbox').innerHTML=preview;
+ document.getElementById('modal').classList.remove('hidden');
+}
 function printPesquisaPdf(){
  if(!cur)return;
  const w=window.open('','_blank');if(!w){alert('Permita a abertura de janela para gerar o relatório.');return}
