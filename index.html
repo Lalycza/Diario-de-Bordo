@@ -3609,7 +3609,7 @@ const workspaceTabState=new Map();let workspaceActiveKey='';function workspaceTa
 function home(){hideSections();document.getElementById('home').classList.remove('hidden');render()}
 function normalizeProjectStatus(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim()}
 function projectModuleStatuses(p){return [...new Set((p.t||[]).map(t=>normalizeProjectStatus(taskObj(t).status||'PENDENTE')).filter(Boolean))]}
-function projectImplantationStatus(p){if(p.projectType==='consultoria')return 'Consultoria';if(p.projectStatus==='Suporte')return 'Suporte';if(p.projectStatus==='Finalizado'||p.finalizado)return 'Concluído';if(p.homologacao?.status==='Homologado')return 'Homologado';const gs=projectGoLiveFor(p);if(gs.length&&gs.every(x=>x.status==='Em produção'))return 'Em produção';return 'Em implantação'}
+function projectImplantationStatus(p){if(p.projectType==='consultoria')return 'Consultoria';if(p.projectStatus==='Finalizado'||p.finalizado)return 'Concluído';const gs=projectGoLiveFor(p);if(p.projectStatus==='Suporte'||gs.some(x=>x.status==='Em produção'&&x.support))return 'Suporte';if(p.homologacao?.status==='Homologado')return 'Homologado';if(gs.some(x=>x.status==='Em produção'))return 'Em produção';return 'Em implantação'}
 function projectMapCounters(p){
  const diaryOnly=p.projectType==='consultoria'&&p.documentationScope==='diario';
  if(diaryOnly)return {modules:0,submodules:0,stages:0};
@@ -3703,7 +3703,7 @@ function projectOperationalSummary(p){
  }
  return counts;
 }
-function projectGoLiveFor(p){const mods=(p.m||[]).map(m=>m[0]),g=p.goLive||{};return mods.map(name=>({name,status:(g[name]||{}).status||'Não entrou em produção',date:(g[name]||{}).date||'',support:!!(g[name]||{}).support}))}
+function projectGoLiveFor(p){const mods=(p.m||[]).filter(m=>Array.isArray(m)&&m[0]),g=p.goLive||{};return mods.map(m=>{const name=m[0],moduleId=m[2]?.dbId||null,d=(moduleId&&g['module:'+String(moduleId)])||g[name]||{};return {name,status:d.status||'Não entrou em produção',date:d.date||'',support:!!d.support,moduleId}})}
 function projectIsFinalized(p){return !!p&&(normalizeProjectStatus(p.projectStatus)==='FINALIZADO'||p.finalizado===true||p.finalized===true||normalizeProjectStatus(p.status)==='FINALIZADO')}
 function canViewProjectHistory(p){if(!currentUser||!p||!projectIsFinalized(p))return false;const role=currentUser.role;if(hasAdminAccess()||role==='cs')return true;if(role==='analyst')return (p.operatorIds||[]).some(v=>String(v)===String(currentUser.id))||String(p.owner||'').toLowerCase()===String(currentUser.email||'').toLowerCase();return permissionGate('menu_project_history',false)}
 function renderProjectHistory(){
