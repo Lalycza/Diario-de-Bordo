@@ -7555,8 +7555,51 @@ async function alterarSenha(forced){
  setTimeout(()=>document.getElementById('changePassword1')?.focus(),50);
 }
 
-async function bootPublicSurvey(){let params=new URLSearchParams(location.search);let token=params.get('pesquisa');if(!token)return false;document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');document.querySelector('.side').style.display='none';document.querySelector('.main').style.marginLeft='0';document.querySelector('.main').style.maxWidth='1000px';document.querySelector('.main').style.margin='0 auto';document.getElementById('home').classList.remove('hidden');['proj','users','catalog','clients'].forEach(id=>document.getElementById(id)?.classList.add('hidden'));document.getElementById('home').innerHTML='<div class="box" style="max-width:900px;margin:40px auto"><h1>Pesquisa de satisfação — Entrega de Produto / Projeto</h1><p class="muted">Responda à pesquisa abaixo. As respostas serão encaminhadas à equipe de implantação.</p><div id="publicSurveyForm">Carregando...</div></div>';try{let {data,error}=await supabaseClient.rpc('get_public_survey_context',{p_token:token});if(error)throw error;if(!data)throw new Error('Link de pesquisa inválido ou expirado.');let q=surveyQuestions;let body='<div class="task-form"><label>Empresa</label><input id="pubCompany" value="'+escAttr(data.company||'')+'"><label>Nome</label><input id="pubName"><label>Cargo / função</label><input id="pubRole"><label>Sigla</label><input id="editUserSigla" maxlength="10" style="text-transform:uppercase" value="'+escAttr(u.sigla||'')+'"><label>E-mail</label><input id="pubEmail" type="email"><label>Produto em atuação</label><input id="pubProduct" value="'+escAttr(data.product||'')+'">';q.forEach((item,i)=>{if(item[2]==='choice')body+='<label>'+esc(item[1])+'</label><select id="pub_'+item[0]+'"><option value="">Selecione</option><option>Sem necessidade de mudanças</option><option>Atendimento bom às necessidades de mudança</option><option>Atendimento razoável às necessidades de mudança</option><option>Atendimento ruim às necessidades de mudança</option></select>';else body+='<label>'+esc(item[1])+'</label><select id="pub_'+item[0]+'"><option value="">Selecione de 0 a 10</option>'+Array.from({length:11},(_,n)=>'<option value="'+n+'">'+n+(n===0?' — Péssimo':n===10?' — Excelente':'')+'</option>').join('')+'</select>'});body+='<label>Sugestão ou comentário adicional</label><textarea id="pubComment" rows="5"></textarea><button class="primary" onclick="submitPublicSurvey(\''+escAttr(token)+'\')">Enviar respostas</button></div>';document.getElementById('publicSurveyForm').innerHTML=body;return true}catch(e){document.getElementById('publicSurveyForm').innerHTML='<div class="hint">Não foi possível carregar esta pesquisa. Solicite um novo link à implantação.</div>';return true}}
-async function submitPublicSurvey(token){let answers={};surveyQuestions.forEach(q=>answers[q[0]]=document.getElementById('pub_'+q[0]).value);let payload={company:document.getElementById('pubCompany').value,name:document.getElementById('pubName').value,role:document.getElementById('pubRole').value,email:document.getElementById('pubEmail').value,product:document.getElementById('pubProduct').value,answers,comment:document.getElementById('pubComment').value};try{let {error}=await supabaseClient.rpc('submit_public_survey',{p_token:token,p_payload:payload});if(error)throw error;document.getElementById('publicSurveyForm').innerHTML='<div class="hint"><b>Obrigado!</b> Sua resposta foi registrada com sucesso.</div>'}catch(e){alert('Não foi possível enviar a pesquisa: '+e.message)}}
+async function bootPublicSurvey(){
+ const params=new URLSearchParams(location.search),token=params.get('pesquisa');
+ if(!token)return false;
+ const host=document.getElementById('home'),login=document.getElementById('login'),app=document.getElementById('app');
+ const showError=()=>{const target=document.getElementById('publicSurveyForm')||host||document.body;if(target)target.innerHTML='<div class="hint"><b>Não foi possível carregar esta pesquisa.</b><br>Solicite um novo link à equipe de implantação.</div>'};
+ try{
+  if(!host||!login||!app)throw new Error('Estrutura da página não disponível.');
+  login.classList.add('hidden');app.classList.remove('hidden');
+  const side=document.querySelector('.side'),main=document.querySelector('.main');
+  if(side)side.style.display='none';
+  if(main){main.style.marginLeft='0';main.style.maxWidth='1000px';main.style.margin='0 auto'}
+  host.classList.remove('hidden');
+  ['proj','users','catalog','clients'].forEach(id=>document.getElementById(id)?.classList.add('hidden'));
+  host.innerHTML='<div class="box" style="max-width:900px;margin:40px auto"><h1>Pesquisa de satisfação — Entrega de Produto / Projeto</h1><p class="muted">Responda à pesquisa abaixo. As respostas serão encaminhadas à equipe de implantação.</p><div id="publicSurveyForm">Carregando...</div></div>';
+  if(!supabaseClient?.rpc)throw new Error('Serviço de pesquisa indisponível.');
+  const {data,error}=await supabaseClient.rpc('get_public_survey_context',{p_token:token});
+  if(error)throw error;
+  if(!data)throw new Error('Link de pesquisa inválido ou expirado.');
+  let body='<div class="task-form"><label>Empresa</label><input id="pubCompany" value="'+escAttr(data.company||'')+'"><label>Nome</label><input id="pubName" required><label>Cargo / função</label><input id="pubRole"><label>E-mail</label><input id="pubEmail" type="email"><label>Produto em atuação</label><input id="pubProduct" value="'+escAttr(data.product||'')+'">';
+  surveyQuestions.forEach(item=>{
+   if(item[2]==='choice')body+='<label>'+esc(item[1])+'</label><select id="pub_'+item[0]+'"><option value="">Selecione</option><option>Sem necessidade de mudanças</option><option>Atendimento bom às necessidades de mudança</option><option>Atendimento razoável às necessidades de mudança</option><option>Atendimento ruim às necessidades de mudança</option></select>';
+   else body+='<label>'+esc(item[1])+'</label><select id="pub_'+item[0]+'"><option value="">Selecione de 0 a 10</option>'+Array.from({length:11},(_,n)=>'<option value="'+n+'">'+n+(n===0?' — Péssimo':n===10?' — Excelente':'')+'</option>').join('')+'</select>';
+  });
+  body+='<label>Sugestão ou comentário adicional</label><textarea id="pubComment" rows="5"></textarea><button class="primary" onclick="submitPublicSurvey(\''+escAttr(token)+'\')">Enviar respostas</button></div>';
+  const form=document.getElementById('publicSurveyForm');if(!form)throw new Error('Área de resposta não encontrada.');
+  form.innerHTML=body;
+  return true;
+ }catch(e){
+  console.error('Falha ao abrir pesquisa pública:',e);
+  showError();
+  return true;
+ }
+}
+async function submitPublicSurvey(token){
+ const answers={};surveyQuestions.forEach(q=>{const el=document.getElementById('pub_'+q[0]);answers[q[0]]=el?el.value:''});
+ const get=id=>document.getElementById(id)?.value||'';
+ const payload={company:get('pubCompany'),name:get('pubName'),role:get('pubRole'),email:get('pubEmail'),product:get('pubProduct'),answers,comment:get('pubComment')};
+ try{
+  if(!payload.name.trim()){alert('Informe seu nome antes de enviar.');return}
+  const {data,error}=await supabaseClient.rpc('submit_public_survey',{p_token:token,p_payload:payload});
+  if(error)throw error;
+  if(data===false)throw new Error('Este link não está mais ativo.');
+  document.getElementById('publicSurveyForm').innerHTML='<div class="hint"><b>Obrigado!</b> Sua resposta foi registrada com sucesso.</div>';
+ }catch(e){console.error('Falha ao enviar pesquisa pública:',e);alert('Não foi possível enviar a pesquisa. Tente novamente ou solicite apoio à equipe de implantação.')}
+}
 
 
 /* LZ-CRONOGRAMA-FINAL-STATUS-FIX */
@@ -7610,7 +7653,7 @@ function cronStatusClass(status){const x=lzCronNormalizeStatus(status);if(x==='H
 const lzCronObserver=new MutationObserver(()=>{const root=document.getElementById('cronRows');if(root)lzCronStatusColors(root)});
 function lzStartCronStatusGuard(){const root=document.getElementById('cronRows');if(root){lzCronStatusColors(root);lzCronSummaryColors(root);lzCronObserver.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style']})}}
 
-bootPublicSurvey();
+bootPublicSurvey().catch(e=>{console.error('Falha na inicialização da pesquisa pública:',e);const target=document.getElementById('publicSurveyForm')||document.getElementById('home')||document.body;if(target)target.innerHTML='<div class="hint"><b>Não foi possível carregar esta pesquisa.</b><br>Solicite um novo link à equipe de implantação.</div>'});
 
 /* LZ — menu lateral recolhível: fecha após ações reais e preserva os acordeões */
 (function initCollapsibleSidebar(){
