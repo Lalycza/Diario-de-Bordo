@@ -7542,7 +7542,7 @@ async function bootPublicSurvey(){
  if(!token)return false;
  const renderPublicError=(message)=>{
   const safeMessage=esc(message||'Ocorreu um erro inesperado.');
-  const panel='<div class="survey-shell"><header class="survey-header"><div class="survey-brand"><img src="${logoData}" alt="HPRO" /></div><div><div class="survey-eyebrow">DOCUMENTO INSTITUCIONAL · IMPLANTA</div><h1>Pesquisa de satisfação</h1></div></header><div class="survey-error">Não foi possível carregar esta pesquisa.<br>'+safeMessage+'<br>Solicite um novo link à equipe de implantação.</div></div>';
+  const panel='<div class="survey-shell"><header class="survey-header"><div class="survey-brand"><img src="'+logoData+'" alt="HPRO" /></div><div><div class="survey-eyebrow">DOCUMENTO INSTITUCIONAL · IMPLANTA</div><h1>Pesquisa de satisfação</h1></div></header><div class="survey-error">Não foi possível carregar esta pesquisa.<br>'+safeMessage+'<br>Solicite um novo link à equipe de implantação.</div></div>';
   const target=document.getElementById('home')||document.getElementById('login')||document.body;
   target.innerHTML=panel;target.classList.remove('hidden');
   document.getElementById('login')?.classList.add('hidden');
@@ -7584,7 +7584,7 @@ async function bootPublicSurvey(){
    #home .survey-error{margin:26px;padding:18px;border:1px solid #f0d1ce;border-radius:10px;background:#fff7f6;color:#9f3d38;line-height:1.6}
    @media(max-width:640px){#home .survey-header{align-items:flex-start;gap:14px;padding:22px 18px}#home .survey-brand{width:112px;height:48px;flex-basis:112px}#home .survey-brand img{max-height:46px}#home .survey-fields{grid-template-columns:1fr;gap:12px}#home .survey-submit{width:100%}}
   `;document.head.appendChild(style)}
-  home.innerHTML='<div class="survey-shell"><header class="survey-header"><div class="survey-brand"><img src="${logoData}" alt="HPRO" /></div><div><div class="survey-eyebrow">DOCUMENTO INSTITUCIONAL · IMPLANTA</div><h1>Pesquisa de satisfação</h1></div></header><div class="survey-intro">Sua opinião é muito importante para nós. Responda às questões abaixo para avaliarmos sua experiência com a implantação e o atendimento recebido.</div><div id="publicSurveyForm"><div class="survey-intro">Carregando pesquisa...</div></div></div>';
+  home.innerHTML='<div class="survey-shell"><header class="survey-header"><div class="survey-brand"><img src="'+logoData+'" alt="HPRO" /></div><div><div class="survey-eyebrow">DOCUMENTO INSTITUCIONAL · IMPLANTA</div><h1>Pesquisa de satisfação</h1></div></header><div class="survey-intro">Sua opinião é muito importante para nós. Responda às questões abaixo para avaliarmos sua experiência com a implantação e o atendimento recebido.</div><div id="publicSurveyForm"><div class="survey-intro">Carregando pesquisa...</div></div></div>';
   if(!window.supabase||!supabaseClient||typeof supabaseClient.rpc!=='function')throw new Error('O serviço da pesquisa não foi inicializado. Atualize a página ou solicite um novo link.');
   const {data,error}=await supabaseClient.rpc('get_public_survey_context',{p_token:token});
   if(error)throw error;
