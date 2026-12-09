@@ -7536,7 +7536,54 @@ async function alterarSenha(forced){
  setTimeout(()=>document.getElementById('changePassword1')?.focus(),50);
 }
 
-async function bootPublicSurvey(){let params=new URLSearchParams(location.search);let token=params.get('pesquisa');if(!token)return false;document.getElementById('login').classList.add('hidden');document.getElementById('app').classList.remove('hidden');document.querySelector('.side').style.display='none';document.querySelector('.main').style.marginLeft='0';document.querySelector('.main').style.maxWidth='1000px';document.querySelector('.main').style.margin='0 auto';document.getElementById('home').classList.remove('hidden');['proj','users','catalog','clients'].forEach(id=>document.getElementById(id)?.classList.add('hidden'));document.getElementById('home').innerHTML='<div class="box" style="max-width:900px;margin:40px auto"><h1>Pesquisa de satisfação — Entrega de Produto / Projeto</h1><p class="muted">Responda à pesquisa abaixo. As respostas serão encaminhadas à equipe de implantação.</p><div id="publicSurveyForm">Carregando...</div></div>';try{let {data,error}=await supabaseClient.rpc('get_public_survey_context',{p_token:token});if(error)throw error;if(!data)throw new Error('Link de pesquisa inválido ou expirado.');let q=surveyQuestions;let body='<div class="task-form"><label>Empresa</label><input id="pubCompany" value="'+escAttr(data.company||'')+'"><label>Nome</label><input id="pubName"><label>Cargo / função</label><input id="pubRole"><label>E-mail</label><input id="pubEmail" type="email"><label>Produto em atuação</label><input id="pubProduct" value="'+escAttr(data.product||'')+'">';q.forEach((item,i)=>{if(item[2]==='choice')body+='<label>'+esc(item[1])+'</label><select id="pub_'+item[0]+'"><option value="">Selecione</option><option>Sem necessidade de mudanças</option><option>Atendimento bom às necessidades de mudança</option><option>Atendimento razoável às necessidades de mudança</option><option>Atendimento ruim às necessidades de mudança</option></select>';else body+='<label>'+esc(item[1])+'</label><select id="pub_'+item[0]+'"><option value="">Selecione de 0 a 10</option>'+Array.from({length:11},(_,n)=>'<option value="'+n+'">'+n+(n===0?' — Péssimo':n===10?' — Excelente':'')+'</option>').join('')+'</select>'});body+='<label>Sugestão ou comentário adicional</label><textarea id="pubComment" rows="5"></textarea><button class="primary" onclick="submitPublicSurvey(\''+escAttr(token)+'\')">Enviar respostas</button></div>';document.getElementById('publicSurveyForm').innerHTML=body;return true}catch(e){document.getElementById('publicSurveyForm').innerHTML='<div class="hint">Não foi possível carregar esta pesquisa. Solicite um novo link à implantação.</div>';return true}}
+async function bootPublicSurvey(){
+ const params=new URLSearchParams(location.search);
+ const token=params.get('pesquisa');
+ if(!token)return false;
+ const renderPublicError=(message)=>{
+  const safeMessage=esc(message||'Ocorreu um erro inesperado.');
+  const panel='<div class="box" style="max-width:900px;margin:40px auto"><h1>Pesquisa de satisfação</h1><div class="hint">Não foi possível carregar esta pesquisa.<br>'+safeMessage+'<br>Solicite um novo link à equipe de implantação.</div></div>';
+  const target=document.getElementById('home')||document.getElementById('login')||document.body;
+  target.innerHTML=panel;
+  target.classList.remove('hidden');
+  document.getElementById('login')?.classList.add('hidden');
+  document.getElementById('app')?.classList.remove('hidden');
+  const side=document.querySelector('.side');if(side)side.style.display='none';
+  const main=document.querySelector('.main');if(main){main.style.marginLeft='0';main.style.maxWidth='1000px';main.style.margin='0 auto'}
+ };
+ try{
+  const login=document.getElementById('login');
+  const app=document.getElementById('app');
+  const home=document.getElementById('home');
+  if(!login||!app||!home)throw new Error('A estrutura da página não foi carregada corretamente.');
+  login.classList.add('hidden');
+  app.classList.remove('hidden');
+  const side=document.querySelector('.side');if(side)side.style.display='none';
+  const main=document.querySelector('.main');if(main){main.style.marginLeft='0';main.style.maxWidth='1000px';main.style.margin='0 auto'}
+  home.classList.remove('hidden');
+  ['proj','users','catalog','clients'].forEach(id=>document.getElementById(id)?.classList.add('hidden'));
+  home.innerHTML='<div class="box" style="max-width:900px;margin:40px auto"><h1>Pesquisa de satisfação — Entrega de Produto / Projeto</h1><p class="muted">Responda à pesquisa abaixo. As respostas serão encaminhadas à equipe de implantação.</p><div id="publicSurveyForm">Carregando...</div></div>';
+  if(!window.supabase||!supabaseClient||typeof supabaseClient.rpc!=='function')throw new Error('O serviço da pesquisa não foi inicializado. Atualize a página ou solicite um novo link.');
+  const {data,error}=await supabaseClient.rpc('get_public_survey_context',{p_token:token});
+  if(error)throw error;
+  if(!data)throw new Error('Link de pesquisa inválido ou expirado.');
+  if(!Array.isArray(surveyQuestions)||!surveyQuestions.length)throw new Error('As perguntas da pesquisa não foram carregadas.');
+  let body='<div class="task-form"><label>Empresa</label><input id="pubCompany" value="'+escAttr(data.company||'')+'"><label>Nome</label><input id="pubName"><label>Cargo / função</label><input id="pubRole"><label>E-mail</label><input id="pubEmail" type="email"><label>Produto em atuação</label><input id="pubProduct" value="'+escAttr(data.product||'')+'">';
+  surveyQuestions.forEach(item=>{
+   if(item[2]==='choice')body+='<label>'+esc(item[1])+'</label><select id="pub_'+item[0]+'"><option value="">Selecione</option><option>Sem necessidade de mudanças</option><option>Atendimento bom às necessidades de mudança</option><option>Atendimento razoável às necessidades de mudança</option><option>Atendimento ruim às necessidades de mudança</option></select>';
+   else body+='<label>'+esc(item[1])+'</label><select id="pub_'+item[0]+'"><option value="">Selecione de 0 a 10</option>'+Array.from({length:11},(_,n)=>'<option value="'+n+'">'+n+(n===0?' — Péssimo':n===10?' — Excelente':'')+'</option>').join('')+'</select>';
+  });
+  body+='<label>Sugestão ou comentário adicional</label><textarea id="pubComment" rows="5"></textarea><button class="primary" onclick="submitPublicSurvey(\''+escAttr(token)+'\')">Enviar respostas</button></div>';
+  const form=document.getElementById('publicSurveyForm');
+  if(!form)throw new Error('Não foi possível montar o formulário da pesquisa.');
+  form.innerHTML=body;
+  return true;
+ }catch(e){
+  console.error('Falha ao inicializar pesquisa pública:',e);
+  renderPublicError(e?.message||String(e));
+  return true;
+ }
+}
 async function submitPublicSurvey(token){let answers={};surveyQuestions.forEach(q=>answers[q[0]]=document.getElementById('pub_'+q[0]).value);let payload={company:document.getElementById('pubCompany').value,name:document.getElementById('pubName').value,role:document.getElementById('pubRole').value,email:document.getElementById('pubEmail').value,product:document.getElementById('pubProduct').value,answers,comment:document.getElementById('pubComment').value};try{let {error}=await supabaseClient.rpc('submit_public_survey',{p_token:token,p_payload:payload});if(error)throw error;document.getElementById('publicSurveyForm').innerHTML='<div class="hint"><b>Obrigado!</b> Sua resposta foi registrada com sucesso.</div>'}catch(e){alert('Não foi possível enviar a pesquisa: '+e.message)}}
 
 
