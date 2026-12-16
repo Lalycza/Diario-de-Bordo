@@ -4984,7 +4984,7 @@ async function manageProjectContacts(){
  if(!client.dbId)return alert('O cliente ainda não possui vínculo com o Supabase. Atualize o cadastro do cliente antes de configurar os responsáveis do projeto.');
  const {data:dbContacts,error:contactsError}=await supabaseClient.from('client_contacts').select('id,legacy_id,name,email,phone,is_project_responsible').eq('client_id',client.dbId);
  if(contactsError)return alert('Não foi possível atualizar os contatos do cliente: '+contactsError.message);
- const contacts=(client.contacts||[]).map(c=>{const legacyId=localLegacy('contact',client.id+'-'+c.id);const match=(dbContacts||[]).find(row=>String(row.legacy_id||'')===String(legacyId))||(dbContacts||[]).find(row=>String(row.id)===String(c.dbId||''));return match?{...c,dbId:match.id,name:match.name||c.name,email:match.email||'',phone:match.phone||'',projectResponsible:!!match.is_project_responsible}:null}).filter(c=>c&&c.dbId&&c.email);
+ const contacts=(client.contacts||[]).map(c=>{const legacyId=c.legacyId||localLegacy('contact',client.id+'-'+c.id);const match=(dbContacts||[]).find(row=>String(row.legacy_id||'')===String(legacyId))||(dbContacts||[]).find(row=>String(row.id)===String(c.dbId||''));return match?{...c,dbId:match.id,legacyId:match.legacy_id||legacyId,name:match.name||c.name,email:match.email||'',phone:match.phone||'',projectResponsible:!!match.is_project_responsible}:null}).filter(c=>c&&c.dbId&&c.email);
  if(!cur?.dbId)return alert('Este projeto ainda não possui vínculo com o Supabase.');
  if(!contacts.length)return alert('Cadastre contatos com e-mail no cliente antes de configurar o projeto.');
  const existing=Array.isArray(cur.projectContactAssignments)?cur.projectContactAssignments:[];
