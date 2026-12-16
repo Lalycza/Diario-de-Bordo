@@ -3744,26 +3744,26 @@ function renderPendingCenter(){
    if(gl?.support)return;
    const planned=parseBRDate(m[2]?.plannedDate||'');
    const relevant=records.filter(t=>norm(t.module||t.name)===norm(moduleName));
-   if(!planned||!/^\\d{4}-\\d{2}-\\d{2}$/.test(String(planned))){
+   if(!planned||!/^\d{4}-\d{2}-\d{2}$/.test(String(planned))){
     add(p,'Sem previsão','Atenção','Módulo sem previsão de treinamento','Defina uma previsão no MAPA para '+moduleName+'.','map',moduleName);
    }
    const overdueTasks=relevant.filter(t=>{
     const due=parseBRDate(t.rescheduledDate||t.plannedDate||t.plannedDateOriginal||'');
-    return due&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(due))&&due<todayIso&&!['CONCLUIDO','HOMOLOGADO','CANCELADO'].includes(norm(t.status));
+    return due&&/^\d{4}-\d{2}-\d{2}$/.test(String(due))&&due<todayIso&&!['CONCLUIDO','HOMOLOGADO','CANCELADO'].includes(norm(t.status));
    });
    overdueTasks.forEach(t=>add(p,'Prazo vencido','Crítica','Etapa do cronograma em atraso',(t.submodule||t.name||moduleName)+' · prazo '+formatDateBR(parseBRDate(t.rescheduledDate||t.plannedDate||t.plannedDateOriginal||''))+'.','cron',moduleName));
    const pendingHomologation=relevant.filter(t=>(!!t.trainingEndDate||norm(t.status)==='CONCLUIDO')&&!(t.homologationDate&&t.homologationResponsible));
    pendingHomologation.forEach(t=>add(p,'Homologação','Atenção','Conclusão aguardando homologação',(t.submodule||t.name||moduleName)+' foi concluído, mas falta data e/ou responsável pela homologação.','map',moduleName));
    const reschedules=relevant.filter(t=>!!t.rescheduledDate||(t.plannedDateOriginal&&t.plannedDate&&t.plannedDateOriginal!==t.plannedDate)).length;
    if(reschedules>=2)add(p,'Replanejamento','Atenção','Etapas replanejadas repetidamente',moduleName+' possui '+reschedules+' registros replanejados. Revise o novo prazo com a equipe.','cron',moduleName);
-   if(planned&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(planned))&&planned<todayIso&&!relevant.some(t=>t.trainingStartDate||t.trainingDate||['EM ANDAMENTO','CONCLUIDO','HOMOLOGADO'].includes(norm(t.status)))){
+   if(planned&&/^\d{4}-\d{2}-\d{2}$/.test(String(planned))&&planned<todayIso&&!relevant.some(t=>t.trainingStartDate||t.trainingDate||['EM ANDAMENTO','CONCLUIDO','HOMOLOGADO'].includes(norm(t.status)))){
     add(p,'Treinamento não iniciado','Crítica','Treinamento previsto sem início',moduleName+' tinha previsão para '+formatDateBR(planned)+' e ainda não possui início registrado.','cron',moduleName);
    }
   });
   goLives.forEach(g=>{
    if(g.support||g.status==='Em produção'||!g.date)return;
    const date=parseBRDate(g.date);
-   if(date&&/^\\d{4}-\\d{2}-\\d{2}$/.test(String(date))&&date<todayIso)add(p,'Go Live','Crítica','Go Live programado em atraso',g.name+' · previsto para '+formatDateBR(date)+' · status: '+g.status+'.','map',g.name);
+   if(date&&/^\d{4}-\d{2}-\d{2}$/.test(String(date))&&date<todayIso)add(p,'Go Live','Crítica','Go Live programado em atraso',g.name+' · previsto para '+formatDateBR(date)+' · status: '+g.status+'.','map',g.name);
   });
   if(!String(p.owner||'').trim()&&!(p.operatorIds||[]).length)add(p,'Responsável','Atenção','Projeto sem analista responsável','Defina o responsável pela implantação para garantir acompanhamento.','dashboard');
  });
@@ -10187,6 +10187,7 @@ document.addEventListener('click',function(e){
 .app.theme-dark .support-project-details div[style*="color:#52675d"]{
  color:#cbd5e1!important;
 }
-\n<style>.pending-item{box-shadow:0 4px 14px rgba(0,0,0,.06)}.pending-item h3{font-size:15px}.pending-item .row{display:flex;justify-content:space-between;flex-wrap:wrap}.pending-item .badge.danger{background:rgba(239,100,100,.14);color:#dc5555}.pending-item .badge.warn{background:rgba(230,184,76,.16);color:#9a6b08}@media(max-width:640px){#pendingCenter .toolbar{grid-template-columns:1fr!important}.pending-item .row button{width:100%}}</style>\n</style>
+.pending-item{box-shadow:0 4px 14px rgba(0,0,0,.06)}.pending-item h3{font-size:15px}.pending-item .row{display:flex;justify-content:space-between;flex-wrap:wrap}.pending-item .badge.danger{background:rgba(239,100,100,.14);color:#dc5555}.pending-item .badge.warn{background:rgba(230,184,76,.16);color:#9a6b08}@media(max-width:640px){#pendingCenter .toolbar{grid-template-columns:1fr!important}.pending-item .row button{width:100%}}
+</style>
 
 </body></html>
