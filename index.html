@@ -3723,7 +3723,7 @@ function renderSupportProjectList(query=''){
  const q=String(query||'').trim().toLocaleLowerCase('pt-BR');
  const all=visibleProjects().slice().sort((a,b)=>String(a.n||'').localeCompare(String(b.n||''),'pt-BR',{sensitivity:'base'}));
  const matching=all.filter(p=>!q||String(p.n||'').toLocaleLowerCase('pt-BR').includes(q)||String(p.c||'').toLocaleLowerCase('pt-BR').includes(q));
- const ongoing=matching.filter(p=>!supportModulesForProject(p).length&&!p.finalizado&&p.projectStatus!=='Finalizado'&&p.projectStatus!=='Congelado');
+ const ongoing=matching.filter(p=>!p.finalizado&&p.projectStatus!=='Finalizado'&&p.projectStatus!=='Congelado');
  const supported=matching.filter(p=>supportModulesForProject(p).length);
  const rows=arr=>arr.map(p=>'<article class="analyst-portfolio-panel support-project-link" style="margin:0;cursor:pointer" onclick="openSupportProject('+JSON.stringify(p.id)+')"><div class="row" style="align-items:center"><b>'+esc(p.n||'Projeto sem nome')+'</b><button type="button" class="primary" onclick="event.stopPropagation();openSupportProject('+JSON.stringify(p.id)+')">Consultar →</button></div><div class="muted small">'+esc(p.c||'')+' · '+esc(projectImplantationStatus(p))+'</div></article>').join('');
  const og=body.querySelector('#supportOngoingGrid'),sg=body.querySelector('#supportProjectGrid');
