@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Bot, Search, Sparkles, FolderKanban, CalendarDays, UserRound, MessageCircle, ShieldCheck } from "lucide-react";
+import { Bot, Search, Sparkles, FolderKanban, CalendarDays, MessageCircle, ShieldCheck, History } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
 import { useRole } from "@/lib/useRole";
@@ -46,6 +46,21 @@ function LzInteligenciaPage() {
   const { isAnalista, isCliente } = useRole();
   const [question, setQuestion] = useState("");
   const [submittedQuestion, setSubmittedQuestion] = useState("");
+  const [history, setHistory] = useState<Array<{ question: string; at: string }>>([]);
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(`lz-inteligencia-history:${user.id}`);
+      const parsed = stored ? JSON.parse(stored) : [];
+      if (Array.isArray(parsed)) {
+        setHistory(parsed.filter((item): item is { question: string; at: string } =>
+          item && typeof item.question === "string" && typeof item.at === "string"
+        ).slice(0, 20));
+      }
+    } catch {
+      setHistory([]);
+    }
+  }, [user.id]);
 
   const profileQuery = useQuery({
     queryKey: ["lz-inteligencia-profile", user.id],
@@ -103,7 +118,7 @@ function LzInteligenciaPage() {
         project.status,
         project.project_type,
       ].filter(Boolean).join(" ").toLocaleLowerCase("pt-BR");
-      return terms.some((term) => searchable.includes(term));
+      return terms.length > 0 && terms.every((term) => searchable.includes(term));
     }).slice(0, 12);
   }, [visibleProjects, normalizedQuestion]);
 
@@ -115,6 +130,11 @@ function LzInteligenciaPage() {
     if (!clean) return;
     setQuestion(clean);
     setSubmittedQuestion(clean);
+    setHistory((current) => {
+      const next = [{ question: clean, at: new Date().toISOString() }, ...current.filter((item) => item.question !== clean)].slice(0, 20);
+      try { window.localStorage.setItem(`lz-inteligencia-history:${user.id}`, JSON.stringify(next)); } catch { /* histórico local indisponível */ }
+      return next;
+    });
   }
 
   const portfolioCount = visibleProjects.length;
@@ -168,7 +188,7 @@ function LzInteligenciaPage() {
             </Button>
           </form>
 
-          <div className="flex flex-wrap gap-2">
+          {history.length ? (\n            <div className="rounded-lg border bg-muted/20 p-3">\n              <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground"><History className="size-3.5" /> Consultas recentes neste dispositivo</div>\n              <div className="flex flex-wrap gap-2">\n                {history.slice(0, 5).map((item) => (\n                  <Button key={item.at + item.question} type="button" variant="ghost" size="sm" className="max-w-full justify-start truncate" onClick={() => ask(item.question)}>{item.question}</Button>\n                ))}\n              </div>\n            </div>\n          ) : null}\n\n          <div className="flex flex-wrap gap-2">
             {["Localize o projeto Esfera", "Resumo da carteira", "Projetos da minha carteira"].map((suggestion) => (
               <Button key={suggestion} type="button" variant="outline" size="sm" onClick={() => ask(suggestion)}>
                 {suggestion}
