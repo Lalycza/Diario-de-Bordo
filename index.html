@@ -10277,15 +10277,34 @@ document.addEventListener('click',function(e){
  function enabled(){const app=document.getElementById('app');return !!(window.currentUser||typeof currentUser!=='undefined'&&currentUser)&&!!app&&!app.classList.contains('hidden')}
  function current(){try{return currentUser||null}catch(_){return null}}
  function accessible(){try{return (Array.isArray(ps)?ps:[]).filter(p=>typeof canAccess==='function'&&canAccess(p))}catch(_){return []}}
- function statusOf(p){const raw=p.projectStatus||p.status||'';return String(raw||'').replace(/_/g,' ').trim()||'Em acompanhamento'}
+ function statusOf(p){return typeof projectImplantationStatus==='function'?projectImplantationStatus(p):(p.projectStatus||p.status||'Em acompanhamento')}
  function tasksOf(p){return Array.isArray(p.t)?p.t:[]}
- function taskStatus(t){if(Array.isArray(t))return String(t[2]||'PENDENTE').toUpperCase();return String(t?.status||'PENDENTE').toUpperCase()}
+ function taskObjSafe(raw){try{return typeof taskObj==='function'?taskObj(raw):(Array.isArray(raw)?{status:raw[4]||'PENDENTE',plannedDate:raw[10]||'',name:raw[0]||'',module:raw[6]||'',submodule:raw[7]||''}:raw||{})}catch(_){return raw||{}}}
+ function taskStatus(t){return String(taskObjSafe(t).status||'PENDENTE').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
  function summarize(p){
-  const tasks=tasksOf(p),counts={HOMOLOGADO:0,CONCLUÍDO:0,'EM ANDAMENTO':0,PENDENTE:0};
-  tasks.forEach(t=>{const s=taskStatus(t);if(s.includes('HOMOLOG'))counts.HOMOLOGADO++;else if(s.includes('CONCLU'))counts['CONCLUÍDO']++;else if(s.includes('ANDAMENTO'))counts['EM ANDAMENTO']++;else counts.PENDENTE++});
-  const parts=[];if(tasks.length)parts.push(tasks.length+' etapas registradas: '+counts.HOMOLOGADO+' homologadas, '+counts['CONCLUÍDO']+' concluídas, '+counts['EM ANDAMENTO']+' em andamento e '+counts.PENDENTE+' pendentes');
-  if(p.owner)parts.push('Responsável: '+p.owner);if(p.dataInicio||p.startDate)parts.push('Início: '+(p.dataInicio||p.startDate));
-  return parts.join(' · ')||'Sem etapas detalhadas disponíveis nesta consulta.';
+  const tasks=tasksOf(p).map(taskObjSafe),counts={HOMOLOGADO:0,CONCLUIDO:0,EM_ANDAMENTO:0,PENDENTE:0};
+  tasks.forEach(t=>{const st=String(t.status||'PENDENTE').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');if(st.includes('HOMOLOG'))counts.HOMOLOGADO++;else if(st.includes('CONCLUIDO'))counts.CONCLUIDO++;else if(st.includes('ANDAMENTO'))counts.EM_ANDAMENTO++;else counts.PENDENTE++});
+  const today=new Date();today.setHours(0,0,0,0);const isoToday=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+  const lateTasks=tasks.filter(t=>{const st=String(t.status||'').toUpperCase();const due=String(t.plannedDate||t.plannedDateOriginal||'').slice(0,10);return due&&due<isoToday&&!st.includes('CONCLU')&&!st.includes('HOMOLOG')});
+  const deadline=String(p.endDate||'').slice(0,10),finalized=typeof projectIsFinalized==='function'?projectIsFinalized(p):!!p.finalizado;
+  const deadlineLate=!!deadline&&deadline<isoToday&&!finalized;
+  const goLives=typeof projectGoLiveFor==='function'?projectGoLiveFor(p):[];
+  const blocked=goLives.filter(g=>g.status==='Bloqueado');
+  const upcoming=goLives.filter(g=>g.date&&g.date>=isoToday&&g.status!=='Em produção').sort((a,b)=>a.date.localeCompare(b.date));
+  const parts=[];
+  parts.push('Situação: '+statusOf(p));
+  if(finalized)parts.push('Prazo: projeto finalizado');
+  else if(deadlineLate)parts.push('Prazo: ATRASADO — previsão de entrega '+new Date(deadline+'T00:00:00').toLocaleDateString('pt-BR'));
+  else if(deadline)parts.push('Prazo: dentro da previsão — entrega em '+new Date(deadline+'T00:00:00').toLocaleDateString('pt-BR'));
+  else parts.push('Prazo: sem data final cadastrada; não é possível confirmar se está em dia');
+  if(tasks.length)parts.push(tasks.length+' etapas: '+counts.HOMOLOGADO+' homologadas, '+counts.CONCLUIDO+' concluídas, '+counts.EM_ANDAMENTO+' em andamento e '+counts.PENDENTE+' pendentes');
+  if(lateTasks.length)parts.push('PONTO DE ATENÇÃO: '+lateTasks.length+' etapa(s) com prazo previsto vencido e sem conclusão');
+  if(blocked.length)parts.push('PONTO DE ATENÇÃO: '+blocked.length+' módulo(s) com Go Live bloqueado ('+blocked.map(g=>g.name).join(', ')+')');
+  if(upcoming.length)parts.push('Próximos marcos: '+upcoming.slice(0,3).map(g=>g.name+' em '+new Date(g.date+'T00:00:00').toLocaleDateString('pt-BR')).join('; '));
+  if(!lateTasks.length&&!blocked.length&&!deadlineLate)parts.push('Pontos de atenção: nenhum atraso identificado nos prazos cadastrados; pendências operacionais ainda devem ser acompanhadas');
+  if(p.owner)parts.push('Analista responsável: '+((usersData||[]).find(u=>String(u.email||'').toLowerCase()===String(p.owner).toLowerCase())||{}).name||p.owner);
+  if(p.startDate)parts.push('Início: '+new Date(p.startDate+'T00:00:00').toLocaleDateString('pt-BR'));
+  return parts.join(' · ')||'Não há dados suficientes para montar o resumo.';
  }
  function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
  function storageKey(){const u=current();return 'lz_consultas_'+String(u?.id||'sessao')}
