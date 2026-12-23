@@ -79,3 +79,15 @@ Não assumir que uma franquia gratuita de API é permanente ou ilimitada.
 ## Regra de implantação
 
 Desenvolvimento isolado nesta branch. Não alterar a produção, não modificar tabelas existentes e não fazer deploy automático para produção. Qualquer mudança de banco, ativação de provedor externo, custo ou ampliação de escopo exige aprovação explícita antes de executar.
+
+
+## Implementação inicial nesta branch
+
+- Página autenticada em `/lz-inteligencia`.
+- Entrada no menu principal e atalho flutuante em telas autenticadas.
+- Busca por palavras-chave nos campos de projeto visíveis ao usuário.
+- Resumo da carteira com contagens de projetos visíveis e finalizados.
+- Histórico das últimas 20 perguntas salvo localmente no navegador, separado por usuário e limitado aos cinco atalhos mais recentes na interface. O histórico não sincroniza entre dispositivos nesta primeira versão.
+- Consultas feitas pelo cliente Supabase autenticado; não usar service role. As políticas RLS existentes continuam sendo aplicadas.
+- Esta entrega é um assistente consultivo determinístico, não um modelo generativo. Não há chamadas externas, consumo de créditos ou envio de dados a terceiros.
+- O resumo apresentado usa campos gerais do projeto e informa que não substitui a conferência do MAPA; a integração aprofundada com MAPA, Diário, cronograma e Go Live permanece como próxima evolução.
