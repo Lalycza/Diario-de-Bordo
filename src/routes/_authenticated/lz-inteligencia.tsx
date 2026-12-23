@@ -108,7 +108,8 @@ function LzInteligenciaPage() {
   const normalizedQuestion = submittedQuestion.trim().toLocaleLowerCase("pt-BR");
   const results = useMemo(() => {
     if (!normalizedQuestion) return [];
-    const terms = normalizedQuestion.split(/\s+/).filter((term) => term.length > 1);
+    const ignored = new Set(["como", "esta", "está", "implantacao", "implantação", "da", "de", "do", "dos", "das", "o", "a", "os", "as", "um", "uma", "projeto", "projetos", "localize", "buscar", "encontre", "resumo", "situacao", "situação", "andamento", "carteira", "minha", "meus", "todos", "todas", "qual", "quais", "para", "por", "sobre"]);
+    const terms = normalizedQuestion.split(/\s+/).filter((term) => term.length > 1 && !ignored.has(term));
     return visibleProjects.filter((project) => {
       const searchable = [
         project.cliente,
@@ -188,7 +189,22 @@ function LzInteligenciaPage() {
             </Button>
           </form>
 
-          {history.length ? (\n            <div className="rounded-lg border bg-muted/20 p-3">\n              <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground"><History className="size-3.5" /> Consultas recentes neste dispositivo</div>\n              <div className="flex flex-wrap gap-2">\n                {history.slice(0, 5).map((item) => (\n                  <Button key={item.at + item.question} type="button" variant="ghost" size="sm" className="max-w-full justify-start truncate" onClick={() => ask(item.question)}>{item.question}</Button>\n                ))}\n              </div>\n            </div>\n          ) : null}\n\n          <div className="flex flex-wrap gap-2">
+          {history.length ? (
+            <div className="rounded-lg border bg-muted/20 p-3">
+              <div className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                <History className="size-3.5" /> Consultas recentes neste dispositivo
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {history.slice(0, 5).map((item) => (
+                  <Button key={item.at + item.question} type="button" variant="ghost" size="sm" className="max-w-full justify-start truncate" onClick={() => ask(item.question)}>
+                    {item.question}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          ) : null}
+
+          <div className="flex flex-wrap gap-2">
             {["Localize o projeto Esfera", "Resumo da carteira", "Projetos da minha carteira"].map((suggestion) => (
               <Button key={suggestion} type="button" variant="outline" size="sm" onClick={() => ask(suggestion)}>
                 {suggestion}
