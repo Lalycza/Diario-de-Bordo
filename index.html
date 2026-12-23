@@ -10342,20 +10342,20 @@ document.addEventListener('click',function(e){
  function drawHistory(){const items=readHistory();historyEl.innerHTML=items.map(q=>'<button type="button">'+safe(q)+'</button>').join('');historyEl.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{input.value=b.textContent;run(b.textContent)}))}
  function run(query){
   const q=String(query||'').trim();if(!q)return;
-  const ignored=new Set(['projetos','projeto','cliente','clientes','quais','qual','mostre','mostrar','listar','localize','localizar','buscar','busque','encontre','status','andamento','meus','minha','meu','minhas','carteira','como','esta','está','estao','estão','ainda','implantacao','implantação','deste','desta','desse','dessa','nesse','nessa','sobre','para','pela','pelo','com','uma','uns','das','dos','das','que','tem','ter','por','pra','qual','quero','preciso','favor']);
-  const words=q.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').split(/[^a-z0-9]+/).filter(w=>w.length>2&&!ignored.has(w));
+  const normalize=v=>String(v??'').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const ignored=new Set(['projetos','projeto','cliente','clientes','quais','qual','mostre','mostrar','listar','localize','localizar','buscar','busque','encontre','status','andamento','meus','minha','meu','minhas','carteira','como','esta','estao','ainda','implantacao','deste','desta','desse','dessa','nesse','nessa','sobre','para','pela','pelo','com','uma','uns','das','dos','que','tem','ter','por','pra','favor','resuma','resumo','situacao','situacao','diario','bordo','anotacoes','anotacao','registros','registro','fale','diga','quero','preciso','atrasado','atrasados','atrasada','atrasadas','ativo','ativa','concluido','concluidos','concluida','concluidas','pendente','pendentes','homologado','homologados','homologada','homologadas','responsavel','analista']);
+  const words=normalize(q).split(/[^a-z0-9]+/).filter(w=>w.length>2&&!ignored.has(w));
   const list=accessible();
-  const projectWords=words.filter(w=>!['ativo','ativa','atrasado','atrasados','atrasada','atrasadas','concluido','concluidos','concluida','concluidas','pendente','pendentes','homologado','homologados','homologada','homologadas','responsavel','analista'].includes(w));
-  const asksForProject=projectWords.length>0;
-  const ranked=list.map(p=>{
-   const projectHay=[p.n,p.c].join(' ').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
-   const fullHay=[p.n,p.c,p.owner,p.businessUnit,p.status,p.projectStatus].join(' ').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
-   const hits=(asksForProject?projectWords:words).filter(w=>(asksForProject?projectHay:fullHay).includes(w)).length;
-   const required=(asksForProject?projectWords:words).length;
-   return {p,hits,required};
-  }).filter(x=>!words.length||x.hits===x.required).sort((a,b)=>b.hits-a.hits);
-  const found=ranked.map(x=>x.p);
   if(!list.length){results.innerHTML='<div class="lz-empty">Não foi possível carregar projetos autorizados para este perfil.</div>';return}
+  const ranked=list.map(p=>{
+   const name=normalize(p.n),client=normalize(p.c),owner=normalize(p.owner);
+   const projectWords=words.filter(w=>name.includes(w)||client.includes(w));
+   const otherWords=words.filter(w=>owner.includes(w)||normalize(p.status||p.projectStatus).includes(w));
+   const hits=projectWords.length*4+otherWords.length;
+   const exact=words.length&&words.every(w=>name.includes(w)||client.includes(w))?20:0;
+   return {p,score:hits+exact,projectHits:projectWords.length};
+  }).filter(x=>!words.length||x.projectHits>0||x.score>0).sort((x,y)=>y.score-x.score);
+  const found=ranked.map(x=>x.p);
   if(!found.length){results.innerHTML='<div class="lz-empty">Não encontrei projetos com esses termos dentro do seu acesso atual. Tente o nome do projeto ou do cliente.</div>';return}
   results.innerHTML=found.slice(0,12).map(p=>'<article class="lz-result"><b>'+safe(p.n||'Projeto sem nome')+'</b><small>Cliente: '+safe(p.c||'Não informado')+' · Status: '+safe(statusOf(p))+'</small><small>'+safe(summarize(p))+'</small></article>').join('');
   try{const h=[q,...readHistory().filter(x=>x!==q)].slice(0,5);localStorage.setItem(storageKey(),JSON.stringify(h));drawHistory()}catch(_){}
