@@ -10296,11 +10296,15 @@ document.addEventListener('click',function(e){
   const ignored=new Set(['projetos','projeto','cliente','clientes','quais','qual','mostre','mostrar','listar','localize','localizar','buscar','busque','encontre','status','andamento','meus','minha','meu','minhas','carteira','como','esta','está','estao','estão','ainda','implantacao','implantação','deste','desta','desse','dessa','nesse','nessa','sobre','para','pela','pelo','com','uma','uns','das','dos','das','que','tem','ter','por','pra','qual','quero','preciso','favor']);
   const words=q.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').split(/[^a-z0-9]+/).filter(w=>w.length>2&&!ignored.has(w));
   const list=accessible();
+  const projectWords=words.filter(w=>!['ativo','ativa','atrasado','atrasados','atrasada','atrasadas','concluido','concluidos','concluida','concluidas','pendente','pendentes','homologado','homologados','homologada','homologadas','responsavel','analista'].includes(w));
+  const asksForProject=projectWords.length>0;
   const ranked=list.map(p=>{
-   const hay=[p.n,p.c,p.owner,p.businessUnit,p.status,p.projectStatus,...tasksOf(p).flatMap(t=>Array.isArray(t)?t:[t?.name,t?.status])].join(' ').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
-   const hits=words.filter(w=>hay.includes(w)).length;
-   return {p,hits};
-  }).filter(x=>!words.length||x.hits>0).sort((a,b)=>b.hits-a.hits);
+   const projectHay=[p.n,p.c].join(' ').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+   const fullHay=[p.n,p.c,p.owner,p.businessUnit,p.status,p.projectStatus].join(' ').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'');
+   const hits=(asksForProject?projectWords:words).filter(w=>(asksForProject?projectHay:fullHay).includes(w)).length;
+   const required=(asksForProject?projectWords:words).length;
+   return {p,hits,required};
+  }).filter(x=>!words.length||x.hits===x.required).sort((a,b)=>b.hits-a.hits);
   const found=ranked.map(x=>x.p);
   if(!list.length){results.innerHTML='<div class="lz-empty">Não foi possível carregar projetos autorizados para este perfil.</div>';return}
   if(!found.length){results.innerHTML='<div class="lz-empty">Não encontrei projetos com esses termos dentro do seu acesso atual. Tente o nome do projeto ou do cliente.</div>';return}
