@@ -10233,4 +10233,79 @@ document.addEventListener('click',function(e){
 .pending-item{box-shadow:0 4px 14px rgba(0,0,0,.06)}.pending-item h3{font-size:15px}.pending-item .row{display:flex;justify-content:space-between;flex-wrap:wrap}.pending-item .badge.danger{background:rgba(239,100,100,.14);color:#dc5555}.pending-item .badge.warn{background:rgba(230,184,76,.16);color:#9a6b08}@media(max-width:640px){#pendingCenter .toolbar{grid-template-columns:1fr!important}.pending-item .row button{width:100%}}
 </style>
 
+
+<style id="lz-inteligencia-flutuante-2026-12-23">
+#lzFloatLauncher{position:fixed!important;right:88px!important;bottom:22px!important;z-index:10050!important;display:none;align-items:center;gap:9px;padding:11px 16px!important;border:1px solid rgba(111,177,255,.55)!important;border-radius:999px!important;background:linear-gradient(135deg,#123c68,#1766a8)!important;color:#fff!important;font:700 13px Arial,sans-serif!important;box-shadow:0 8px 26px rgba(10,37,68,.32)!important;cursor:pointer!important}
+#lzFloatLauncher .lz-mark{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;background:rgba(255,255,255,.16);font-size:15px}
+#lzFloatPanel{position:fixed;right:24px;bottom:82px;z-index:10051;width:min(410px,calc(100vw - 28px));max-height:min(620px,calc(100vh - 110px));display:none;flex-direction:column;overflow:hidden;border:1px solid #b8cce2;border-radius:18px;background:#f8fbff;color:#172b43;box-shadow:0 18px 55px rgba(5,24,46,.28);font-family:Arial,sans-serif}
+#lzFloatPanel.open{display:flex}
+#lzFloatPanel .lz-head{display:flex;align-items:center;justify-content:space-between;padding:15px 17px;background:linear-gradient(120deg,#102e50,#185b91);color:#fff}
+#lzFloatPanel .lz-head strong{font-size:14px}#lzFloatPanel .lz-head small{display:block;margin-top:4px;color:#d5e8fb;font-size:11px}
+#lzFloatPanel .lz-close{border:0;background:transparent;color:#fff;font-size:24px;cursor:pointer}
+#lzFloatPanel .lz-body{padding:15px;overflow:auto}
+#lzFloatPanel .lz-intro{font-size:12px;line-height:1.5;color:#52677f;margin:0 0 12px}
+#lzFloatPanel .lz-search{display:flex;gap:7px}
+#lzFloatPanel .lz-search input{min-width:0;flex:1;padding:11px 12px;border:1px solid #c6d5e5;border-radius:10px;background:#fff;color:#172b43;font:13px Arial}
+#lzFloatPanel .lz-search button{padding:0 13px;border:0;border-radius:10px;background:#1766a8;color:#fff;font-weight:700;cursor:pointer}
+#lzFloatPanel .lz-results{display:grid;gap:9px;margin-top:13px}
+#lzFloatPanel .lz-result{padding:11px 12px;border:1px solid #d9e4ef;border-radius:11px;background:#fff}
+#lzFloatPanel .lz-result b{display:block;font-size:13px;color:#173b60}
+#lzFloatPanel .lz-result small{display:block;margin-top:4px;color:#61758c;font-size:11px;line-height:1.45}
+#lzFloatPanel .lz-empty{padding:12px;border-radius:10px;background:#eef4fa;color:#60758c;font-size:12px;line-height:1.5}
+#lzFloatPanel .lz-history{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#lzFloatPanel .lz-history button{padding:5px 8px;border:1px solid #d1deeb;border-radius:999px;background:#fff;color:#45617d;font-size:10px;cursor:pointer}
+@media(max-width:600px){#lzFloatLauncher{right:76px!important;bottom:16px!important;padding:9px 12px!important}#lzFloatPanel{right:12px;bottom:70px;width:calc(100vw - 24px)}}
+</style>
+<button id="lzFloatLauncher" type="button" aria-label="Abrir LZ Inteligência"><span class="lz-mark">✦</span><span>LZ Inteligência</span></button>
+<section id="lzFloatPanel" role="dialog" aria-label="LZ Inteligência" aria-modal="false">
+ <header class="lz-head"><div><strong>LZ Inteligência</strong><small>Assistente consultivo do IMPLANTA</small></div><button class="lz-close" type="button" aria-label="Fechar">×</button></header>
+ <div class="lz-body"><p class="lz-intro">Consulte projetos que seu perfil tem permissão para visualizar. Faça uma pergunta pelo nome do projeto, cliente, responsável ou status.</p>
+  <form class="lz-search" id="lzFloatForm"><input id="lzFloatQuery" type="search" placeholder="Ex.: projetos atrasados da Esfera" autocomplete="off"><button type="submit">Consultar</button></form>
+  <div class="lz-results" id="lzFloatResults"><div class="lz-empty">Digite uma consulta para localizar projetos.</div></div>
+  <div class="lz-history" id="lzFloatHistory"></div>
+ </div>
+</section>
+<script id="lz-inteligencia-flutuante-runtime-2026-12-23">
+(function(){
+ const launcher=document.getElementById('lzFloatLauncher'),panel=document.getElementById('lzFloatPanel');
+ if(!launcher||!panel||launcher.dataset.ready==='1')return;launcher.dataset.ready='1';
+ const input=document.getElementById('lzFloatQuery'),results=document.getElementById('lzFloatResults'),historyEl=document.getElementById('lzFloatHistory');
+ const close=()=>panel.classList.remove('open');
+ launcher.addEventListener('click',()=>{panel.classList.toggle('open');if(panel.classList.contains('open'))input.focus()});
+ panel.querySelector('.lz-close').addEventListener('click',close);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+ function enabled(){const app=document.getElementById('app');return !!(window.currentUser||typeof currentUser!=='undefined'&&currentUser)&&!!app&&!app.classList.contains('hidden')}
+ function current(){try{return currentUser||null}catch(_){return null}}
+ function accessible(){try{return (Array.isArray(ps)?ps:[]).filter(p=>typeof canAccess==='function'&&canAccess(p))}catch(_){return []}}
+ function statusOf(p){const raw=p.projectStatus||p.status||'';return String(raw||'').replace(/_/g,' ').trim()||'Em acompanhamento'}
+ function tasksOf(p){return Array.isArray(p.t)?p.t:[]}
+ function taskStatus(t){if(Array.isArray(t))return String(t[2]||'PENDENTE').toUpperCase();return String(t?.status||'PENDENTE').toUpperCase()}
+ function summarize(p){
+  const tasks=tasksOf(p),counts={HOMOLOGADO:0,CONCLUÍDO:0,'EM ANDAMENTO':0,PENDENTE:0};
+  tasks.forEach(t=>{const s=taskStatus(t);if(s.includes('HOMOLOG'))counts.HOMOLOGADO++;else if(s.includes('CONCLU'))counts['CONCLUÍDO']++;else if(s.includes('ANDAMENTO'))counts['EM ANDAMENTO']++;else counts.PENDENTE++});
+  const parts=[];if(tasks.length)parts.push(tasks.length+' etapas registradas: '+counts.HOMOLOGADO+' homologadas, '+counts['CONCLUÍDO']+' concluídas, '+counts['EM ANDAMENTO']+' em andamento e '+counts.PENDENTE+' pendentes');
+  if(p.owner)parts.push('Responsável: '+p.owner);if(p.dataInicio||p.startDate)parts.push('Início: '+(p.dataInicio||p.startDate));
+  return parts.join(' · ')||'Sem etapas detalhadas disponíveis nesta consulta.';
+ }
+ function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+ function storageKey(){const u=current();return 'lz_consultas_'+String(u?.id||'sessao')}
+ function readHistory(){try{return JSON.parse(localStorage.getItem(storageKey())||'[]').slice(0,5)}catch(_){return []}}
+ function drawHistory(){const items=readHistory();historyEl.innerHTML=items.map(q=>'<button type="button">'+safe(q)+'</button>').join('');historyEl.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{input.value=b.textContent;run(b.textContent)}))}
+ function run(query){
+  const q=String(query||'').trim();if(!q)return;
+  const words=q.toLocaleLowerCase('pt-BR').split(/\s+/).filter(w=>w.length>2&&!['projetos','projeto','cliente','clientes','quais','qual','mostre','listar','status','andamento','meus','minha','carteira'].includes(w));
+  const list=accessible();const found=list.filter(p=>{const hay=[p.n,p.c,p.owner,p.businessUnit,p.status,p.projectStatus,...tasksOf(p).flatMap(t=>Array.isArray(t)?t:[t?.name,t?.status])].join(' ').toLocaleLowerCase('pt-BR');return !words.length||words.every(w=>hay.includes(w))});
+  if(!list.length){results.innerHTML='<div class="lz-empty">Não foi possível carregar projetos autorizados para este perfil.</div>';return}
+  if(!found.length){results.innerHTML='<div class="lz-empty">Não encontrei projetos com esses termos dentro do seu acesso atual. Tente o nome do projeto ou do cliente.</div>';return}
+  results.innerHTML=found.slice(0,12).map(p=>'<article class="lz-result"><b>'+safe(p.n||'Projeto sem nome')+'</b><small>Cliente: '+safe(p.c||'Não informado')+' · Status: '+safe(statusOf(p))+'</small><small>'+safe(summarize(p))+'</small></article>').join('');
+  try{const h=[q,...readHistory().filter(x=>x!==q)].slice(0,5);localStorage.setItem(storageKey(),JSON.stringify(h));drawHistory()}catch(_){}
+ }
+ document.getElementById('lzFloatForm').addEventListener('submit',e=>{e.preventDefault();run(input.value)});
+ const observer=new MutationObserver(()=>{const show=enabled();launcher.style.display=show?'inline-flex':'none';if(!show)close()});
+ observer.observe(document.getElementById('app')||document.body,{attributes:true,attributeFilter:['class'],subtree:false});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)close()});
+ if(enabled())launcher.style.display='inline-flex';
+ drawHistory();
+})();
+</script>
 </body></html>
