@@ -91,3 +91,15 @@ Desenvolvimento isolado nesta branch. Não alterar a produção, não modificar 
 - Consultas feitas pelo cliente Supabase autenticado; não usar service role. As políticas RLS existentes continuam sendo aplicadas.
 - Esta entrega é um assistente consultivo determinístico, não um modelo generativo. Não há chamadas externas, consumo de créditos ou envio de dados a terceiros.
 - O resumo apresentado usa campos gerais do projeto e informa que não substitui a conferência do MAPA; a integração aprofundada com MAPA, Diário, cronograma e Go Live permanece como próxima evolução.
+
+
+## Evolução consultiva — análise gerencial (em homologação)
+
+- Branch isolada criada a partir do commit de produção `c9d643e92b8eae384feef40788f776e8c774222b`.
+- Resumo de projeto passou a consultar os contadores oficiais do MAPA (`projectMapCounters`) para módulos, submódulos e etapas concluídas/homologadas.
+- Resume etapas por status e identifica datas de prazo vencidas apenas quando o campo contém data ISO válida.
+- Acrescenta sinais de Go Live bloqueado e próximos marcos quando cadastrados.
+- Informa quantidade de registros de Diário de Bordo disponíveis, sem inferir conteúdo que não foi efetivamente lido.
+- Inclui prioridade sugerida baseada somente nos sinais consultados; não altera dados.
+- Limitação: leitura qualitativa do conteúdo dos registros do Diário, comparação planejado x realizado e percentual de avanço ponderado ainda não estão implementados; não apresentar como concluídos.
+- Sem serviços externos, IA generativa, custos, créditos ou alterações de banco. Produção permanece intocada.
