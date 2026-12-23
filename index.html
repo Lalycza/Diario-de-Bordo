@@ -10293,6 +10293,22 @@ document.addEventListener('click',function(e){
   const upcoming=goLives.filter(g=>/^\d{4}-\d{2}-\d{2}$/.test(g.date)&&g.date>=isoToday&&g.status!=='Em produção').sort((a,b)=>a.date.localeCompare(b.date));
   const map=typeof projectMapCounters==='function'?projectMapCounters(p):null;
   const diary=Array.isArray(p.d)?p.d:[];
+  const cleanDiaryText=v=>String(v??'').replace(/<br\s*\/?>/gi,' ').replace(/<[^>]*>/g,' ').replace(/&nbsp;/gi,' ').replace(/&amp;/gi,'&').replace(/\s+/g,' ').trim();
+  const diaryRows=diary.map((entry,index)=>({entry,index})).sort((a,b)=>{
+   const dateOf=x=>{const raw=String(x?.date||x?.data||'');let m=raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);if(m)return m[3]+m[2]+m[1];m=raw.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[1]+m[2]+m[3]:'00000000'};
+   return dateOf(b.entry).localeCompare(dateOf(a.entry))||b.index-a.index;
+  });
+  const recentDiary=diaryRows.slice(0,5).map(({entry})=>({date:entry.date||'Data não informada',text:[
+   ['Pauta',entry.pauta],['Atividades HPro',entry.hpro],['Atividades cliente',entry.client],['Próxima visita',entry.next],['Observações',entry.notes]
+  ].filter(([,v])=>cleanDiaryText(v)).map(([label,v])=>label+': '+cleanDiaryText(v)).join(' | ')})).filter(x=>x.text);
+  const diaryText=recentDiary.map(x=>x.text).join(' ').toLocaleLowerCase('pt-BR');
+  const diarySignals=[
+   {label:'impedimentos/bloqueios',terms:['impedimento','bloqueio','bloqueado','travado','não conseguimos','nao conseguimos']},
+   {label:'atrasos/reprogramações',terms:['atraso','atrasado','reprogram','reagend','prorroga','adiado']},
+   {label:'pendências',terms:['pendente','pendência','pendencia','aguardando','falta enviar','não enviado','nao enviado']},
+   {label:'decisões/alinhamentos',terms:['aprovado','aprovada','alinhado','alinhada','decidido','decisão','decisao']},
+   {label:'riscos/problemas',terms:['risco','problema','erro','falha','reclamação','reclamacao','crítico','critico']}
+  ].filter(signal=>signal.terms.some(term=>diaryText.includes(term))).map(signal=>signal.label);
   const parts=['Situação: '+statusOf(p)];
   if(finalized)parts.push('Prazo: projeto finalizado');
   else if(deadlineLate)parts.push('Prazo: ATRASADO — previsão de entrega '+new Date(deadline+'T00:00:00').toLocaleDateString('pt-BR'));
@@ -10308,7 +10324,12 @@ document.addEventListener('click',function(e){
   else if(!deadline)parts.push('Pontos de atenção: prazo final não cadastrado; situação de pontualidade inconclusiva');
   else if(!lateTasks.length)parts.push('Pontos de atenção: nenhum vencimento identificado nos campos de prazo consultados');
   if(upcoming.length)parts.push('Próximos marcos Go Live: '+upcoming.slice(0,3).map(g=>g.name+' em '+new Date(g.date+'T00:00:00').toLocaleDateString('pt-BR')).join('; '));
-  if(diary.length)parts.push('Diário de Bordo: '+diary.length+' registro(s) disponível(is); consulte os registros recentes para contexto qualitativo');
+  if(diary.length){
+   parts.push('DIÁRIO DE BORDO: '+diary.length+' registro(s); leitura dos '+recentDiary.length+' mais recentes'+(recentDiary.length?' ('+recentDiary.map(x=>x.date).join(', ')+')':'')+'.');
+   if(diarySignals.length)parts.push('Sinais encontrados nas anotações: '+diarySignals.join(', ')+'. São palavras/temas identificados no texto, não uma confirmação automática de ocorrência atual.');
+   if(recentDiary.length)parts.push('Resumo das anotações recentes: '+recentDiary.map(x=>x.date+' — '+x.text.slice(0,650)).join(' || ').slice(0,2600));
+  }else parts.push('Diário de Bordo: nenhum registro disponível para este projeto.');
+
   if(p.owner)parts.push('Analista responsável: '+((usersData||[]).find(u=>String(u.email||'').toLowerCase()===String(p.owner).toLowerCase())||{}).name||p.owner);
   if(p.startDate)parts.push('Início: '+new Date(p.startDate+'T00:00:00').toLocaleDateString('pt-BR'));
   const recommendation=deadlineLate||lateTasks.length||blocked.length?'Prioridade sugerida: revisar os prazos vencidos e os bloqueios de Go Live com o responsável.':!deadline?'Prioridade sugerida: confirmar e cadastrar a previsão de entrega.':counts.PENDENTE?'Prioridade sugerida: acompanhar as etapas pendentes e confirmar seus prazos no MAPA.':'Prioridade sugerida: manter acompanhamento dos próximos marcos e homologações.';
