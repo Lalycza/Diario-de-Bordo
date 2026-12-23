@@ -21,6 +21,7 @@ export const Route = createFileRoute("/_authenticated/lz-inteligencia")({
 type Project = {
   id: string;
   cliente: string | null;
+  name: string | null;
   descricao: string | null;
   analista: string | null;
   responsavel: string | null;
@@ -80,7 +81,7 @@ function LzInteligenciaPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("projects")
-        .select("id, cliente, descricao, analista, responsavel, status, progress, data_inicio, previsao_conclusao, data_entrega_original, finalized, arquivado, project_type, client_id")
+        .select("id, name, cliente, descricao, analista, responsavel, status, progress, data_inicio, previsao_conclusao, data_entrega_original, finalized, arquivado, project_type, client_id")
         .eq("arquivado", false)
         .order("cliente", { ascending: true });
       if (error) throw error;
@@ -220,7 +221,7 @@ function LzInteligenciaPage() {
           <p className="mt-1 text-2xl font-semibold">{projectsQuery.isLoading || profileQuery.isLoading ? "—" : portfolioCount}</p>
         </div>
         <div className="rounded-xl border bg-card p-4">
-          <p className="text-xs text-muted-foreground">Em andamento</p>
+          <p className="text-xs text-muted-foreground">Não finalizados</p>
           <p className="mt-1 text-2xl font-semibold">{projectsQuery.isLoading || profileQuery.isLoading ? "—" : activeCount}</p>
         </div>
         <div className="rounded-xl border bg-card p-4">
@@ -256,7 +257,7 @@ function LzInteligenciaPage() {
             <div className="rounded-xl border bg-card p-5">
               <h2 className="font-semibold">Resumo da carteira visível</h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                Você tem acesso de consulta a {portfolioCount} projeto(s): {activeCount} em andamento e {finalizedCount} finalizado(s).
+                Você tem acesso de consulta a {portfolioCount} projeto(s): {activeCount} não finalizado(s) e {finalizedCount} finalizado(s).
               </p>
             </div>
           ) : results.length ? (
@@ -266,7 +267,7 @@ function LzInteligenciaPage() {
                 <article key={project.id} className="rounded-xl border bg-card p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h2 className="font-semibold">{project.cliente || "Projeto sem nome de cliente"}</h2>
+                      <h2 className="font-semibold">{project.cliente || project.name || "Projeto sem nome de cliente"}</h2>
                       {project.descricao ? <p className="mt-1 text-sm text-muted-foreground">{project.descricao}</p> : null}
                     </div>
                     <span className="rounded-full border px-2.5 py-1 text-xs">{project.finalized ? "Finalizado" : project.status || "Em andamento"}</span>
