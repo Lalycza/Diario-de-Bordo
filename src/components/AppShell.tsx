@@ -5,6 +5,7 @@ import {
   ChevronRight,
   DatabaseBackup,
   FolderKanban,
+  BrainCircuit,
   LayoutDashboard,
   LayoutList,
   LogOut,
@@ -53,6 +54,10 @@ function MenuItems({
 
   return (
     <nav className="space-y-2" aria-label="Menu principal">
+      <Link to="/lz-inteligencia" onClick={onNavigate} className={itemClass}>
+        <BrainCircuit className="size-4" />
+        LZ Inteligência
+      </Link>
       {canViewDashboard ? (
         <section>
           <button type="button" onClick={() => toggle("gerencial")} className={sectionClass}>
@@ -352,6 +357,10 @@ export function AppShell({
           ) : null}
 
           <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+          <Link to="/lz-inteligencia" aria-label="Abrir LZ Inteligência" className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-[#173B66] px-4 py-3 text-sm font-medium text-white shadow-lg transition hover:bg-[#204d80]">
+            <BrainCircuit className="size-5" />
+            <span className="hidden sm:inline">LZ Inteligência</span>
+          </Link>
         </div>
       </div>
     </div>
